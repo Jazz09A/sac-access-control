@@ -1,6 +1,6 @@
 # sac-access-control
 
-Consola web SENIAT para control de acceso en sede (garita, taquilla, gerencia e inventario institucional).
+Consola web SENIAT para control de acceso en sede (garita, taquilla y gerencia).
 
 Next.js (App Router) + React 19 + Tailwind v4 + shadcn/ui. Talks to `sac-administrative-backend` over the LAN. On-premise: no cloud services required.
 
@@ -71,10 +71,9 @@ Generar uno: `openssl rand -hex 32`.
 
 | Ruta | Layout | Uso |
 |------|--------|-----|
-| `/gate` | Fullscreen (`app/gate/layout.tsx`, sin `MainLayout`) | **Garita**: cara estable → recognize (sin botón); fallback **cédula** (sin RIF/nombre/motivo/fiscal); enroll manda solo cédula; destino = departamento → `POST /visits/` + ticket. Salida: `GET /visits?cedula=&open=true` (no fuerza hoy); 1 abierta → auto `PATCH .../exit`; varias → lista; alertas bienes OUT/IN |
+| `/gate` | Fullscreen (`app/gate/layout.tsx`, sin `MainLayout`) | **Garita**: cara estable → recognize (sin botón); fallback **cédula** (sin RIF/nombre/motivo/fiscal); enroll manda solo cédula; destino = departamento → `POST /visits/` + ticket. Salida: `GET /visits?cedula=&open=true` (no fuerza hoy); 1 abierta → auto `PATCH .../exit`; varias → lista |
 | `/desk` | Dashboard | **Taquilla**: cola FIFO (etiqueta = nombre o cédula), `PATCH .../call`, cronómetro `called_at`, `PATCH .../intake` `{name, reason, rif?}`, close express `atendido\|incompleto\|remitido` (exige nombre y motivo). Live WS o poll |
-| `/` | Dashboard | **Gerencia**: supervisión del flujo (no opera ingreso/taquilla). Atajos a Garita, Taquilla y Bienes; pipeline del día (espera, taquilla, en sede, incompleto, salidas). Métricas, RIF y rendimiento por fiscal |
-| `/assets` | Dashboard | **Bienes**: inventario institucional (lista / ficha / alta admin). No es interrogatorio de pertenencias del contribuyente |
+| `/` | Dashboard | **Gerencia**: supervisión del flujo (no opera ingreso/taquilla). Atajos a Garita y Taquilla; pipeline del día (espera, taquilla, en sede, incompleto, salidas). Métricas, RIF y rendimiento por fiscal |
 | `/search` | Dashboard | Búsqueda de visitas/contribuyentes |
 | `/fiscals` | Dashboard | Fiscales sincronizados |
 | `/settings` | Dashboard | Ajustes |
@@ -82,7 +81,7 @@ Generar uno: `openssl rand -hex 32`.
 | `/entry` | — | Redirige a `/gate`. No está en el menú |
 | `/login` | — | Login |
 
-Sidebar: Dashboard `/`, Garita `/gate`, Taquilla `/desk`, Bienes `/assets`, Búsqueda `/search`, Fiscales `/fiscals`, Ajustes `/settings`. **No hay «Registrar Entrada».**
+Sidebar: Dashboard `/`, Garita `/gate`, Taquilla `/desk`, Búsqueda `/search`, Fiscales `/fiscals`, Ajustes `/settings`. **No hay «Registrar Entrada».**
 
 ---
 
@@ -90,7 +89,7 @@ Sidebar: Dashboard `/`, Garita `/gate`, Taquilla `/desk`, Bienes `/assets`, Bús
 
 - Cookie httpOnly `sac_token` (login BFF `POST /api/auth/login`).
 - BFF `GET /api/auth/session` entrega `{ access_token }` al JS para el header Bearer hacia la API (`lib/api/auth-token.ts`).
-- BFF `GET /api/auth/me` incluye `id` (UUID) para carrier / asignarme.
+- BFF `GET /api/auth/me` incluye `id` (UUID) del usuario autenticado.
 - `middleware.ts` exige cookie. En producción **verifica** la firma JWT con `AUTH_JWT_SECRET`; en desarrollo solo exige la presencia de la cookie.
 
 Tras un cambio del secreto hay que **volver a iniciar sesión**.
@@ -122,7 +121,7 @@ Tokens, radios y jerarquía tipográfica documentados en [`docs/design-system.md
 ## Qué no está
 
 - Ticket térmico
-- Export Excel / PDF (sí hay CSV de bienes)
+- Export Excel / PDF
 - Dos frontends de producto
 - Tests automatizados (pendiente: Vitest + Playwright)
 - `DELETE /api/v1/contributors/{id}` — la UI de contribuyentes no debe ofrecer borrado hasta que exista el endpoint
@@ -135,7 +134,7 @@ Tokens, radios y jerarquía tipográfica documentados en [`docs/design-system.md
 app/                  rutas (App Router) + BFF en app/api/
 components/
   ui/                 primitivas shadcn/ui
-  dashboard/ desk/ gate/ assets/ contributors/ ...
+  dashboard/ desk/ gate/ contributors/ ...
   layout/ providers/  chrome de la app
 lib/
   api/                cliente HTTP, token, sesión

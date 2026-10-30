@@ -12,7 +12,6 @@ import {
   UserCheck,
   ScanFace,
   Ticket,
-  Package,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { filterNavByPreviewRole } from '@/lib/dev-role-preview'
@@ -24,7 +23,6 @@ const navConfig = [
   { href: '/', msgKey: 'nav.dashboard' as const, icon: LayoutDashboard },
   { href: '/gate', msgKey: 'nav.gate' as const, icon: ScanFace },
   { href: '/desk', msgKey: 'nav.desk' as const, icon: Ticket },
-  { href: '/assets', msgKey: 'nav.assets' as const, icon: Package },
   { href: '/search', msgKey: 'nav.search' as const, icon: Search },
   { href: '/fiscals', msgKey: 'nav.fiscals' as const, icon: UserCheck },
   { href: '/settings', msgKey: 'nav.settings' as const, icon: Settings },

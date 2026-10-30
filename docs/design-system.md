@@ -9,7 +9,7 @@ densa (Next.js 16 + React 19 + Tailwind v4 + shadcn/ui).
 - Espejo consumible desde TS: `lib/design-tokens.ts`.
 - Aplicado hoy: **Dashboard** (`app/(dashboard)/page.tsx` + `components/dashboard/*`)
   y el shell (`components/layout/*`) + primitivas (`components/ui/{card,button,badge,input}.tsx`).
-- Pendiente: **gate / desk / bienes** (ver §8).
+- Pendiente: **gate / desk** (ver §8).
 
 ---
 
@@ -268,7 +268,7 @@ Si además lo necesitás en JS, agregá el alias a `cssVars` en
 | `components/layout/*` (shell) + `components/auth/*` + `components/dev/*` | ✅ aplicado |
 | `components/gate/*` | ⏳ pendiente — sigue con `bg-white/[0.03]` hardcodeado |
 | `components/desk/*` | ⏳ pendiente — idem |
-| `components/assets/*`, `components/search/*`, `components/contributors/*`, `components/forms/*`, `components/fiscals/*`, `components/visits/*` | ⏳ pendiente — idem |
+| `components/search/*`, `components/contributors/*`, `components/forms/*`, `components/fiscals/*`, `components/visits/*` | ⏳ pendiente — idem |
 
 ### Qué implica "pendiente"
 

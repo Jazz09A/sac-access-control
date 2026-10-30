@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { Package, ScanFace, Ticket } from 'lucide-react'
+import { ScanFace, Ticket } from 'lucide-react'
 import { useLocale } from '@/components/providers/locale-provider'
 
 const stations = [
@@ -17,12 +17,6 @@ const stations = [
     lineKey: 'dashboard.cta.deskLabel',
     icon: Ticket,
   },
-  {
-    href: '/assets',
-    titleKey: 'dashboard.cta.assetsTitle',
-    lineKey: 'dashboard.cta.assetsLabel',
-    icon: Package,
-  },
 ] as const
 
 /**
@@ -36,7 +30,7 @@ export function StationShortcuts() {
       <h2 id="dashboard-stations-title" className="mb-2 text-label text-foreground">
         {t('dashboard.stationsLabel')}
       </h2>
-      <nav className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+      <nav className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {stations.map((station) => {
           const Icon = station.icon
           return (

@@ -14,7 +14,7 @@ export const DEV_ROLE_HOME: Record<DevPreviewRole, string> = {
 const NAV_HREFS_BY_ROLE: Record<DevPreviewRole, readonly string[] | null> = {
   gate: ['/gate'],
   officer: ['/desk'],
-  manager: ['/', '/assets', '/search', '/fiscals', '/settings'],
+  manager: ['/', '/search', '/fiscals', '/settings'],
   admin: null,
 }
 
