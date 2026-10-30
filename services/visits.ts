@@ -6,7 +6,7 @@ import { ApiError, apiRequest } from '@/lib/api/client'
 import { getAccessToken } from '@/lib/api/auth-token'
 import { DEFAULT_LOCAL_BACKEND_URL } from '@/utils/constants'
 import { getVenezuelaDate } from '@/utils/formatters'
-import { Visit, VisitHistory, SearchFilters, VisitStatus, type VisitCloseStatus } from '@/types'
+import { Visit, VisitDetail, VisitHistory, SearchFilters, VisitStatus, type VisitCloseStatus } from '@/types'
 
 export interface VisitsListResponse {
   data: Visit[]
@@ -15,13 +15,17 @@ export interface VisitsListResponse {
   limit: number
 }
 
-type VisitsHistoryResponse = VisitHistory[] | { data?: VisitHistory[] }
-interface VisitsHistoryPaginatedResponse {
-  total?: number
-  skip?: number
-  limit?: number
-  items?: VisitHistory[]
-  data?: VisitHistory[]
+/**
+ * Response of `GET /api/v1/visits/history`.
+ *
+ * Mirrors `VisitHistoryReportResponse` in the backend
+ * (`sac-administrative-backend/src/models/visit.py`).
+ */
+export interface VisitsHistoryResponse {
+  total: number
+  skip: number
+  limit: number
+  items: VisitHistory[]
 }
 
 export interface VisitsHistoryResult {
@@ -66,31 +70,12 @@ export async function getVisitsHistory(filters: SearchFilters = {}): Promise<Vis
   const queryString = params.toString()
   const url = `/api/v1/visits/history${queryString ? `?${queryString}` : ''}`
 
-  const response = await apiRequest<VisitsHistoryResponse | VisitsHistoryPaginatedResponse>(url)
-  if (Array.isArray(response)) {
-    return {
-      items: response,
-      total: response.length
-    }
-  }
-
-  if (Array.isArray(response?.items)) {
-    return {
-      items: response.items,
-      total: typeof response.total === 'number' ? response.total : response.items.length
-    }
-  }
-
-  if (Array.isArray(response?.data)) {
-    return {
-      items: response.data,
-      total: typeof response.total === 'number' ? response.total : response.data.length
-    }
-  }
+  const response = await apiRequest<VisitsHistoryResponse>(url)
+  const items: VisitHistory[] = Array.isArray(response.items) ? response.items : []
 
   return {
-    items: [],
-    total: 0
+    items,
+    total: typeof response.total === 'number' ? response.total : items.length
   }
 }
 
@@ -357,10 +342,20 @@ export async function getVisitDayMetrics(targetDate?: string): Promise<VisitDayM
 // }
 
 /**
- * Get a specific visit by ID
+ * Get a specific visit by ID.
+ *
+ * The API serializes the optional exit/signature fields as `null`; they are
+ * normalized to `undefined` so consumers can treat "no value" as one case.
  */
-export async function getVisit(visitId: string): Promise<Visit> {
-  return apiRequest<Visit>(`/api/v1/visits/${visitId}`)
+export async function getVisit(visitId: string): Promise<VisitDetail> {
+  const visit = await apiRequest<Visit>(`/api/v1/visits/${visitId}`)
+
+  return {
+    ...visit,
+    exit_date: visit.exit_date ?? undefined,
+    exit_time: visit.exit_time ?? undefined,
+    signature_image_url: visit.signature_image_url ?? undefined,
+  }
 }
 
 /**

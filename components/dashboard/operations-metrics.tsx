@@ -20,6 +20,9 @@ export function isCongested(metrics: VisitDayMetrics | null): boolean {
   return metrics.waiting >= CONGESTION_WAITING || avgWait >= CONGESTION_WAIT_SECONDS
 }
 
+/**
+ * Panel plano (`.panel.plain`) con filas elevadas (`.item`) — referencia SeguroMapaMock.
+ */
 export function OperationsMetrics({
   metrics,
   isLoading,
@@ -35,36 +38,35 @@ export function OperationsMetrics({
 
   return (
     <section
-      className={
-        congested && !isLoading
-          ? 'rounded-lg border border-amber-400/30 bg-amber-500/10 p-4'
-          : 'rounded-lg border border-white/8 bg-white/[0.03] p-4'
-      }
+      className="rounded-sheet bg-surface-flat p-4"
       aria-labelledby="dashboard-times-title"
     >
-      <h2 id="dashboard-times-title" className="text-sm font-medium text-foreground">
+      <h2 id="dashboard-times-title" className="text-title text-foreground">
         {t('dashboard.timesTitle')}
       </h2>
-      <ul className="mt-2">
+      <ul className="mt-3 space-y-1.5">
         {rows.map((row) => (
-          <li key={row.key} className="flex items-center justify-between gap-3 py-1.5">
+          <li
+            key={row.key}
+            className="flex items-center justify-between gap-3 rounded-xl bg-surface-raised px-3.5 py-2.5"
+          >
             <p className="text-sm text-muted-foreground">{t(row.key)}</p>
             {isLoading ? (
-              <Skeleton className="h-5 w-14" />
+              <Skeleton className="h-5 w-14 rounded-md" />
             ) : (
-              <p className="font-mono text-sm tabular-nums text-foreground">
+              <p className="text-sm font-medium tabular-nums text-foreground">
                 {formatClockSeconds(row.value)}
               </p>
             )}
           </li>
         ))}
       </ul>
-      <div className="mt-2 flex items-start gap-2 border-t border-white/8 pt-2 text-sm">
+      <div className="mt-2 flex items-start gap-2 rounded-xl bg-surface-raised px-3.5 py-3 text-sm">
         {isLoading ? (
-          <Skeleton className="h-5 w-48" />
+          <Skeleton className="h-5 w-48 rounded-md" />
         ) : congested ? (
           <>
-            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-300" aria-hidden />
+            <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden />
             <span>
               <span className="font-medium text-foreground">{t('dashboard.congestionYes')}</span>
               <span className="text-muted-foreground">
@@ -75,7 +77,7 @@ export function OperationsMetrics({
           </>
         ) : (
           <>
-            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-300" aria-hidden />
+            <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-300" aria-hidden />
             <span>
               <span className="font-medium text-foreground">{t('dashboard.congestionNo')}</span>
               <span className="text-muted-foreground">

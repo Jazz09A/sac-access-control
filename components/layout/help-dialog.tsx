@@ -28,7 +28,7 @@ export function HelpDialog({ open, onOpenChange }: HelpDialogProps) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-y-auto rounded-2xl border-white/10 sm:max-w-lg">
+      <DialogContent className="max-h-[85vh] overflow-y-auto rounded-sheet border-border/70 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-display text-xl">{t('help.title')}</DialogTitle>
           <DialogDescription className="text-left text-sm leading-relaxed">
@@ -36,17 +36,17 @@ export function HelpDialog({ open, onOpenChange }: HelpDialogProps) {
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-4 pt-2">
-          <div className="overflow-hidden rounded-xl border border-white/10">
+          <div className="overflow-hidden rounded-xl border border-border/70">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-white/10 bg-white/[0.03] text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr className="border-b border-border/70 bg-surface-flat text-left text-xs font-medium uppercase tracking-wide text-foreground">
                   <th className="px-3 py-2 font-medium">{t('help.colShortcut')}</th>
                   <th className="px-3 py-2 font-medium">{t('help.colAction')}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((row) => (
-                  <tr key={row.k} className="border-b border-white/6 last:border-0">
+                  <tr key={row.k} className="border-b border-border/60 last:border-0">
                     <td className="px-3 py-2.5 font-mono text-xs text-foreground">{t(row.k)}</td>
                     <td className="px-3 py-2.5 text-muted-foreground">{t(row.v)}</td>
                   </tr>
@@ -54,7 +54,7 @@ export function HelpDialog({ open, onOpenChange }: HelpDialogProps) {
               </tbody>
             </table>
           </div>
-          <div className="rounded-xl border border-white/8 bg-white/[0.02] p-4">
+          <div className="rounded-xl border border-border/70 bg-surface-flat p-4">
             <p className="text-sm font-medium text-foreground">{t('help.contact')}</p>
             <p className="mt-1 text-sm text-muted-foreground">{t('help.contactBody')}</p>
           </div>

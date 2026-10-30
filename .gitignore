@@ -8,29 +8,28 @@ __v0_jsx-dev-runtime.ts
 next.user-config.*
 
 # Environment variables
-.env*.local
+# Se ignoran todos los .env, EXCEPTO el .env.example (contrato versionado).
+.env*
+!.env.example
 
 # Common ignores
-node_modules
+node_modules/
 .next/
+out/
 .DS_Store
 README_DEV.md
 IMPLEMENTATION_STATUS.md
 .cursor/
 LICENSE
-.cursor/
-.env*
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-.env.development
-.env.test
-.env.production
-.env.local
-.env.development.local
-.env.test.local
-.env.production.local
-node_modules
-.next
 next-env.d.ts
+
+# Artefactos de build / TypeScript
+tsconfig.tsbuildinfo
+*.tsbuildinfo
+tsc_output.txt
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+.playwright/

@@ -1,50 +1,149 @@
-# sac-access-control — consola SENIAT
+# sac-access-control
 
-UI Next.js (pnpm, shadcn/ui) de la plataforma de ingresos. Un solo frontend de producto. El prototipo FACE-R (`app/` en el workspace) no se mantiene como kiosko paralelo.
+Consola web SENIAT para control de acceso en sede (garita, taquilla, gerencia e inventario institucional).
 
-On-premise LAN. Habla con `sac-administrative-backend` (`NEXT_PUBLIC_BACKEND_URL` / `BACKEND_URL`, default `http://localhost:8000`).
+Next.js (App Router) + React 19 + Tailwind v4 + shadcn/ui. Talks to `sac-administrative-backend` over the LAN. On-premise: no cloud services required.
 
-## Estaciones
+> Producto único de UI. El prototipo FACE-R (`app/` en el workspace) no se mantiene como kiosko paralelo: el kiosko de producto es `/gate` (MediaPipe local).
 
-| Ruta | Layout | Uso |
-|------|--------|-----|
-| `/gate` | Fullscreen (`app/gate/layout.tsx`, sin MainLayout) | Garita: cara estable → recognize (sin botón); fallback **cédula** (sin RIF/nombre/motivo/fiscal); enroll envía solo cédula; destino = departamento → `POST /visits/` + ticket. Salida: `GET /visits?cedula=&open=true` (no fuerza hoy); 1 abierta → auto `PATCH .../exit`; varias → lista; alertas bienes OUT/IN |
-| `/desk` | Dashboard | Taquilla: cola FIFO (etiqueta = nombre o cédula), `PATCH .../call`, cronómetro `called_at`, `PATCH .../intake` `{name, reason, rif?}`, close express `atendido\|incompleto\|remitido` (exige nombre y motivo). Live WS o poll. **No** llama `PATCH .../attend` |
-| `/` | Dashboard | Gerencia: supervisión del flujo (no opera ingreso/taquilla). Atajos a Garita, Taquilla y Bienes; pipeline del día (espera, taquilla, en sede, incompleto, salidas). Sigue mostrando métricas, RIF y rendimiento por fiscal. **Sin** % vs ayer |
-| `/assets` | Dashboard | Inventario institucional (lista / ficha / alta admin). No es interrogatorio de pertenencias del contribuyente |
+---
 
-Sidebar: Dashboard `/`, Garita `/gate`, Taquilla `/desk`, Bienes `/assets`, `/search`, `/fiscals`, `/settings`. No hay «Registrar Entrada». `/entry` existe y redirige a `/gate`; no está en el menú.
+## Stack
 
-Búsqueda `/search`: la tabla no tiene «Registrar Salida» ni «Marcar como Atendido».
+| | |
+|---|---|
+| Framework | Next.js 16 (App Router), React 19 |
+| Estilos | Tailwind CSS v4 (`@theme inline` en `app/globals.css`), shadcn/ui `new-york` |
+| Paquete | `pnpm` (`packageManager: pnpm@10.33.0`, lockfile v9) |
+| Tipos | TypeScript 5.7, `strict` |
+| Iconos | `lucide-react` |
+| Biometría | MediaPipe FaceLandmarker servido desde `public/vendor/mediapipe/` (local, no npm) |
 
-## Auth
-
-- Cookie httpOnly `sac_token` (login BFF `POST /api/auth/login`)
-- BFF `GET /api/auth/session` entrega `{ access_token }` al JS para Bearer hacia la API (`lib/api/auth-token.ts`)
-- BFF `GET /api/auth/me` incluye `id` (UUID) para carrier / asignarme
-- Middleware exige cookie (en producción verifica JWT con `AUTH_JWT_SECRET`)
-
-Tras un cambio de JWT en el backend hay que **volver a iniciar sesión**. Superficie conocida: `/api/auth/session` expone el token a JavaScript (XSS).
-
-## MediaPipe (garita)
-
-Archivos locales en `public/vendor/mediapipe/` (`face_landmarker.task`, `vision_bundle.mjs`, wasm). `lib/gate/face-mesh.ts` los carga desde `/vendor/mediapipe`. **No instalar MediaPipe por npm.**
-
-## i18n
-
-Existen claves `es` y `en` en `lib/i18n-messages.ts`. El locale está **fijo a `es`** (`locale-provider.tsx`). No hay switch de idioma.
+---
 
 ## Arranque
 
 ```bash
 pnpm install
+cp .env.example .env.local
+# editá .env.local (ver "Variables de entorno")
 pnpm dev
 ```
 
-Variables típicas: `BACKEND_URL` / `NEXT_PUBLIC_BACKEND_URL` (origen sin `/api/v1` al final), `AUTH_JWT_SECRET` (obligatorio en producción).
+La app queda en `http://localhost:3000`. Requiere el backend arriba (`sac-administrative-backend`, por defecto `http://localhost:8000`).
+
+### Scripts
+
+| Script | Qué hace |
+|---|---|
+| `pnpm dev` | Servidor de desarrollo |
+| `pnpm build` | Build de producción |
+| `pnpm start` | Sirve el build |
+| `pnpm lint` | ESLint (config flat en `eslint.config.mjs`) |
+| `pnpm typecheck` | `tsc --noEmit` |
+
+> `next.config.mjs` **no** lleva `ignoreBuildErrors`. Un error de tipos rompe el build a propósito.
+
+---
+
+## Variables de entorno
+
+Contrato completo y comentado en [`.env.example`](./.env.example). Resumen:
+
+| Variable | Scope | Cuándo |
+|---|---|---|
+| `BACKEND_URL` | servidor | Origen del backend **sin** `/api/v1` al final. Lo usan el BFF (`/api/auth/*`, `/api/users`, `/api/reports/fiscals`) y `lib/api/client.ts` en servidor. |
+| `NEXT_PUBLIC_BACKEND_URL` | **cliente** | Mismo origen, expuesto al navegador. Necesario para las llamadas que el browser hace directo (subida de foto en `/gate`, listados). |
+| `AUTH_JWT_SECRET` | servidor | **Obligatoria en producción.** Ver abajo. |
+| `API_BASE_URL` / `NEXT_PUBLIC_API_BASE_URL` | — | Alias heredados, opcionales. No hace falta definirlos. |
+
+### El secreto compartido (causa habitual de "logout en bucle")
+
+El backend firma el JWT con `SECRET_KEY` (`sac-administrative-backend/.env`) y el frontend lo verifica con `AUTH_JWT_SECRET`. **Ambos valores deben ser idénticos.**
+
+Si difieren: el login funciona —el backend valida su propio token— pero el middleware rechaza la cookie en producción y redirige a `/login` en cada navegación. El síntoma es un logout en bucle **sin error visible en consola**.
+
+Generar uno: `openssl rand -hex 32`.
+
+---
+
+## Estaciones
+
+| Ruta | Layout | Uso |
+|------|--------|-----|
+| `/gate` | Fullscreen (`app/gate/layout.tsx`, sin `MainLayout`) | **Garita**: cara estable → recognize (sin botón); fallback **cédula** (sin RIF/nombre/motivo/fiscal); enroll manda solo cédula; destino = departamento → `POST /visits/` + ticket. Salida: `GET /visits?cedula=&open=true` (no fuerza hoy); 1 abierta → auto `PATCH .../exit`; varias → lista; alertas bienes OUT/IN |
+| `/desk` | Dashboard | **Taquilla**: cola FIFO (etiqueta = nombre o cédula), `PATCH .../call`, cronómetro `called_at`, `PATCH .../intake` `{name, reason, rif?}`, close express `atendido\|incompleto\|remitido` (exige nombre y motivo). Live WS o poll |
+| `/` | Dashboard | **Gerencia**: supervisión del flujo (no opera ingreso/taquilla). Atajos a Garita, Taquilla y Bienes; pipeline del día (espera, taquilla, en sede, incompleto, salidas). Métricas, RIF y rendimiento por fiscal |
+| `/assets` | Dashboard | **Bienes**: inventario institucional (lista / ficha / alta admin). No es interrogatorio de pertenencias del contribuyente |
+| `/search` | Dashboard | Búsqueda de visitas/contribuyentes |
+| `/fiscals` | Dashboard | Fiscales sincronizados |
+| `/settings` | Dashboard | Ajustes |
+| `/contributors` | Dashboard | Gestión de contribuyentes — **en construcción** (ver abajo) |
+| `/entry` | — | Redirige a `/gate`. No está en el menú |
+| `/login` | — | Login |
+
+Sidebar: Dashboard `/`, Garita `/gate`, Taquilla `/desk`, Bienes `/assets`, Búsqueda `/search`, Fiscales `/fiscals`, Ajustes `/settings`. **No hay «Registrar Entrada».**
+
+---
+
+## Auth
+
+- Cookie httpOnly `sac_token` (login BFF `POST /api/auth/login`).
+- BFF `GET /api/auth/session` entrega `{ access_token }` al JS para el header Bearer hacia la API (`lib/api/auth-token.ts`).
+- BFF `GET /api/auth/me` incluye `id` (UUID) para carrier / asignarme.
+- `middleware.ts` exige cookie. En producción **verifica** la firma JWT con `AUTH_JWT_SECRET`; en desarrollo solo exige la presencia de la cookie.
+
+Tras un cambio del secreto hay que **volver a iniciar sesión**.
+
+> Superficie conocida: `/api/auth/session` expone el token a JavaScript (ventana XSS). Está pendiente reducirla.
+
+---
+
+## MediaPipe (garita)
+
+Los binarios viven en `public/vendor/mediapipe/` (`face_landmarker.task`, `vision_bundle.mjs`, `wasm`). `lib/gate/face-mesh.ts` los carga desde `/vendor/mediapipe`.
+
+**No instalar MediaPipe por npm.** El modelo pesa ~3.7 MB y se sirve desde el propio origen.
+
+---
+
+## i18n
+
+Claves `es` y `en` en `lib/i18n-messages.ts`. El locale está **fijo a `es`** (`components/providers/locale-provider.tsx`). No hay switch de idioma.
+
+---
+
+## Design system
+
+Tokens, radios y jerarquía tipográfica documentados en [`docs/design-system.md`](./docs/design-system.md). La fuente de verdad ejecutable es `app/globals.css` (`@theme inline`).
+
+---
 
 ## Qué no está
 
 - Ticket térmico
-- Excel/PDF
+- Export Excel / PDF (sí hay CSV de bienes)
 - Dos frontends de producto
+- Tests automatizados (pendiente: Vitest + Playwright)
+- `DELETE /api/v1/contributors/{id}` — la UI de contribuyentes no debe ofrecer borrado hasta que exista el endpoint
+
+---
+
+## Estructura
+
+```
+app/                  rutas (App Router) + BFF en app/api/
+components/
+  ui/                 primitivas shadcn/ui
+  dashboard/ desk/ gate/ assets/ contributors/ ...
+  layout/ providers/  chrome de la app
+lib/
+  api/                cliente HTTP, token, sesión
+  gate/               captura, face-mesh, pose, estabilidad
+  desk/               lógica de cola
+  design-tokens.ts    tokens consumibles desde TS
+services/             llamadas a la API por dominio
+schemas/              tipos de payload
+types/                tipos compartidos
+docs/                 documentación técnica
+```

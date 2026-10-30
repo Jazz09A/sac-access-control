@@ -32,26 +32,29 @@ interface OfficerPerformanceProps {
   onRetry?: () => void
 }
 
+/**
+ * Panel plano (`.panel.plain`) con items elevados (`.item`) — referencia SeguroMapaMock.
+ */
 export function OfficerPerformance({ visits, isLoading, error, onRetry }: OfficerPerformanceProps) {
   const { t } = useLocale()
   const rows = groupAttentions(visits, t('dashboard.officerUnassigned'))
 
   return (
-    <Card className="gap-3 rounded-lg bg-white/[0.03] py-3">
-      <CardHeader className="px-4 pb-0">
-        <p className="text-xs text-muted-foreground">{t('dashboard.officerLabel')}</p>
-        <CardTitle className="text-sm font-medium">{t('dashboard.officerTitle')}</CardTitle>
+    <Card className="gap-3 rounded-sheet bg-surface-flat p-4">
+      <CardHeader className="p-0">
+        <p className="text-label text-foreground">{t('dashboard.officerLabel')}</p>
+        <CardTitle className="mt-1 text-title">{t('dashboard.officerTitle')}</CardTitle>
       </CardHeader>
-      <CardContent className="px-4 pt-2">
+      <CardContent className="p-0">
         {isLoading ? (
-          <div className="space-y-2" aria-busy="true">
+          <div className="space-y-1.5" aria-busy="true">
             {[0, 1, 2].map((item) => (
-              <Skeleton key={item} className="h-8 w-full rounded-md" />
+              <Skeleton key={item} className="h-11 w-full rounded-xl" />
             ))}
           </div>
         ) : error ? (
           <div className="space-y-3">
-            <p className="text-sm text-red-300" role="alert">
+            <p className="rounded-xl bg-surface-raised px-3.5 py-3 text-sm text-destructive" role="alert">
               {error}
             </p>
             {onRetry ? (
@@ -61,11 +64,16 @@ export function OfficerPerformance({ visits, isLoading, error, onRetry }: Office
             ) : null}
           </div>
         ) : rows.length === 0 ? (
-          <p className="py-3 text-sm text-muted-foreground">{t('dashboard.officerEmpty')}</p>
+          <p className="rounded-xl bg-surface-raised px-3.5 py-3 text-sm text-muted-foreground">
+            {t('dashboard.officerEmpty')}
+          </p>
         ) : (
-          <ul>
+          <ul className="space-y-1.5">
             {rows.map((row) => (
-              <li key={row.name} className="flex items-center justify-between gap-3 py-1.5">
+              <li
+                key={row.name}
+                className="flex items-center justify-between gap-3 rounded-xl bg-surface-raised px-3.5 py-2.5"
+              >
                 <p className="truncate text-sm font-medium text-foreground">{row.name}</p>
                 <p className="shrink-0 text-sm tabular-nums text-muted-foreground">
                   {row.count} {t('dashboard.officerCount')}

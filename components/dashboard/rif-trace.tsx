@@ -11,6 +11,9 @@ import { getVisitsHistory } from '@/services/visits'
 import { getVenezuelaDate } from '@/utils/formatters'
 import { VisitHistory } from '@/types'
 
+/**
+ * Panel plano (`.panel.plain`) con items elevados (`.item`) — referencia SeguroMapaMock.
+ */
 export function RifTrace() {
   const { t } = useLocale()
   const [rif, setRif] = useState('')
@@ -43,12 +46,12 @@ export function RifTrace() {
   }
 
   return (
-    <Card className="gap-3 rounded-lg bg-white/[0.03] py-3">
-      <CardHeader className="px-4 pb-0">
-        <p className="text-xs text-muted-foreground">{t('dashboard.rifLabel')}</p>
-        <CardTitle className="text-sm font-medium">{t('dashboard.rifTitle')}</CardTitle>
+    <Card className="gap-3 rounded-sheet bg-surface-flat p-4">
+      <CardHeader className="p-0">
+        <p className="text-label text-foreground">{t('dashboard.rifLabel')}</p>
+        <CardTitle className="mt-1 text-title">{t('dashboard.rifTitle')}</CardTitle>
       </CardHeader>
-      <CardContent className="space-y-3 px-4 pt-2">
+      <CardContent className="space-y-3 p-0">
         <div className="flex flex-col gap-2 sm:flex-row">
           <div className="min-w-0 flex-1">
             <Label htmlFor="dashboard-rif" className="sr-only">
@@ -72,19 +75,26 @@ export function RifTrace() {
 
         {isLoading ? (
           <div className="space-y-2" aria-busy="true">
-            <div className="h-8 animate-pulse rounded-md bg-muted/40" />
-            <div className="h-8 animate-pulse rounded-md bg-muted/40" />
+            <div className="h-9 animate-pulse rounded-xl bg-surface-raised" />
+            <div className="h-9 animate-pulse rounded-xl bg-surface-raised" />
           </div>
         ) : error ? (
-          <p className="text-sm text-red-300">{error}</p>
+          <p className="rounded-xl bg-surface-raised px-3.5 py-3 text-sm text-destructive">{error}</p>
         ) : !searched ? (
-          <p className="text-sm text-muted-foreground">{t('dashboard.rifIdle')}</p>
+          <p className="rounded-xl bg-surface-raised px-3.5 py-3 text-sm text-muted-foreground">
+            {t('dashboard.rifIdle')}
+          </p>
         ) : !items || items.length === 0 ? (
-          <p className="text-sm text-muted-foreground">{t('dashboard.rifEmptyHint')}</p>
+          <p className="rounded-xl bg-surface-raised px-3.5 py-3 text-sm text-muted-foreground">
+            {t('dashboard.rifEmptyHint')}
+          </p>
         ) : (
-          <ul>
+          <ul className="space-y-1.5">
             {items.map((visit) => (
-              <li key={visit.id} className="flex items-center justify-between gap-3 py-1.5">
+              <li
+                key={visit.id}
+                className="flex items-center justify-between gap-3 rounded-xl bg-surface-raised px-3.5 py-2.5"
+              >
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-foreground">{visit.contribuyente}</p>
                   <p className="truncate text-xs text-muted-foreground">

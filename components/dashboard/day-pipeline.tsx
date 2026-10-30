@@ -20,6 +20,9 @@ interface DayPipelineProps {
   onRetry: () => void
 }
 
+/**
+ * Panel azul (`.panel`) con celdas blancas (`.stat`) — referencia SeguroMapaMock.
+ */
 export function DayPipeline({
   metrics,
   incompleteCount,
@@ -54,7 +57,7 @@ export function DayPipeline({
 
   if (error && !metrics) {
     return (
-      <div className="flex flex-col gap-3 rounded-lg border border-red-400/20 bg-red-500/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-destructive/25 bg-destructive/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-sm text-foreground" role="alert">
           {error}
         </p>
@@ -66,28 +69,34 @@ export function DayPipeline({
   }
 
   return (
-    <section className="rounded-lg border border-white/8 bg-white/[0.03] p-4" aria-labelledby="dashboard-pipeline-title">
-      <h2 id="dashboard-pipeline-title" className="text-sm font-medium text-foreground">
+    <section
+      className="rounded-sheet bg-surface-sunken p-4"
+      aria-labelledby="dashboard-pipeline-title"
+    >
+      <h2 id="dashboard-pipeline-title" className="text-title text-foreground">
         {t('dashboard.pipelineTitle')}
       </h2>
-      <dl className="mt-3 flex flex-col sm:flex-row" aria-busy={isLoading}>
-        {stages.map((stage, index) => (
+      <dl
+        className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5"
+        aria-busy={isLoading}
+      >
+        {stages.map((stage) => (
           <div
             key={stage.key}
-            className={`flex min-w-0 flex-1 items-baseline gap-2 py-1.5 sm:px-3 sm:py-0 ${
-              index > 0 ? 'border-t border-white/8 sm:border-t-0 sm:border-l' : 'sm:pl-0'
-            } ${index === stages.length - 1 ? 'sm:pr-0' : ''}`}
+            className="flex min-w-0 flex-col justify-between gap-1 rounded-xl bg-surface-raised px-3.5 py-3 shadow-card"
           >
-            <dd className="text-xl font-semibold tabular-nums text-foreground">
+            <dd className="text-stat tabular-nums text-foreground">
               {isLoading && stage.value === null ? (
-                <Skeleton className="inline-block h-6 w-8" />
+                <Skeleton className="inline-block h-7 w-9 rounded-md" />
               ) : stage.value === null ? (
                 '—'
               ) : (
                 stage.value
               )}
             </dd>
-            <dt className="truncate text-xs text-muted-foreground">{t(stage.labelKey)}</dt>
+            <dt className="truncate text-label text-muted-foreground">
+              {t(stage.labelKey)}
+            </dt>
           </div>
         ))}
       </dl>
@@ -97,7 +106,9 @@ export function DayPipeline({
         </p>
       ) : null}
       {!isLoading && allZero ? (
-        <p className="mt-2 text-sm text-muted-foreground">{t('dashboard.pipelineEmpty')}</p>
+        <p className="mt-3 rounded-xl bg-surface-raised px-4 py-3 text-sm text-muted-foreground">
+          {t('dashboard.pipelineEmpty')}
+        </p>
       ) : null}
     </section>
   )

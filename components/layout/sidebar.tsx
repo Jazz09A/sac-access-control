@@ -41,10 +41,10 @@ export function Sidebar() {
   const items = usePreviewNav()
 
   return (
-    <aside className="hidden min-h-full w-[248px] flex-col border-r border-white/8 bg-sidebar px-3 py-4 lg:flex xl:w-[272px] xl:px-4 xl:py-5">
-      <div className="border-b border-white/8 px-3 pb-5">
+    <aside className="hidden min-h-full w-[248px] flex-col border-r border-border/70 bg-sidebar px-3 py-4 lg:flex xl:w-[272px] xl:px-4 xl:py-5">
+      <div className="border-b border-border/70 px-3 pb-5">
         <div className="flex items-center gap-3">
-          <div className="flex size-10 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_0_24px_rgba(59,130,246,0.32)]">
+          <div className="flex size-10 items-center justify-center rounded-logo bg-ink text-background shadow-card">
             <ShieldCheck className="size-5" />
           </div>
           <div>
@@ -55,7 +55,7 @@ export function Sidebar() {
           </div>
         </div>
 
-        <div className="mt-5 rounded-2xl border border-white/6 bg-white/[0.03] p-3">
+        <div className="mt-5 rounded-xl border border-border/70 bg-surface-raised p-3">
           <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
             <span>{t('sidebar.shift')}</span>
             <Command className="size-3.5" />
@@ -84,10 +84,10 @@ export function Sidebar() {
               <Button
                 variant="ghost"
                 className={cn(
-                  'h-12 w-full justify-start gap-3 rounded-2xl px-4 text-sm transition-all',
+                  'h-12 w-full justify-start gap-3 rounded-pill px-4 text-sm transition-all',
                   isActive
-                    ? 'bg-primary text-primary-foreground shadow-[0_0_28px_rgba(59,130,246,0.26)] hover:bg-primary/95'
-                    : 'text-muted-foreground hover:bg-white/[0.04] hover:text-sidebar-foreground',
+                    ? 'bg-primary text-primary-foreground shadow-card hover:bg-primary/92'
+                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
                 )}
               >
                 <Icon className={cn('h-4 w-4', isActive ? 'text-primary-foreground' : 'text-muted-foreground')} />
@@ -98,8 +98,8 @@ export function Sidebar() {
         })}
       </nav>
 
-      <div className="border-t border-white/8 px-3 pt-5">
-        <div className="rounded-2xl border border-white/6 bg-white/[0.03] p-4">
+      <div className="border-t border-border/70 px-3 pt-5">
+        <div className="rounded-xl border border-border/70 bg-surface-raised p-4">
           <div className="flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-primary">
             <Sparkles className="size-3.5" />
             {t('sidebar.system')}
@@ -118,7 +118,7 @@ export function MobileNav() {
   const items = usePreviewNav()
 
   return (
-    <div className="border-b border-white/8 px-4 py-3 lg:hidden">
+    <div className="border-b border-border/70 px-4 py-3 lg:hidden">
       <div className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
         {items.map((item) => {
           const isActive =
@@ -132,10 +132,10 @@ export function MobileNav() {
               <Button
                 variant="ghost"
                 className={cn(
-                  'h-10 w-full justify-start rounded-xl px-3 text-sm',
+                  'h-10 w-full justify-start rounded-pill px-3 text-sm',
                   isActive
-                    ? 'bg-primary text-primary-foreground hover:bg-primary/95'
-                    : 'border border-white/8 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.06] hover:text-foreground',
+                    ? 'bg-primary text-primary-foreground hover:bg-primary/92'
+                    : 'border border-border/70 bg-surface-raised text-muted-foreground hover:bg-surface-flat hover:text-foreground',
                 )}
               >
                 <Icon className="h-4 w-4" />

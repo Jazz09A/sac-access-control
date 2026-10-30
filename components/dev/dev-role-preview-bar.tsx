@@ -35,7 +35,7 @@ export function DevRolePreviewBar({ role, onRoleChange }: DevRolePreviewBarProps
       aria-label="Vista previa de rol"
       className="pointer-events-none fixed right-3 bottom-3 z-50 sm:right-4 sm:bottom-4"
     >
-      <div className="pointer-events-auto flex max-w-[240px] flex-col gap-2 rounded-2xl border border-white/8 bg-background/95 p-3 shadow-[0_16px_48px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+      <div className="pointer-events-auto flex max-w-[240px] flex-col gap-2 rounded-xl border border-border/70 bg-popover/95 p-3 shadow-panel backdrop-blur-xl">
         <div className="flex items-center gap-2">
           <Badge variant="outline">DEV</Badge>
           <p className="text-[10px] font-medium text-muted-foreground">Vista previa</p>

@@ -1,13 +1,18 @@
 {
-  "name": "my-project",
+  "name": "sac-access-control",
   "version": "0.1.0",
   "private": true,
+  "description": "Consola administrativa SENIAT para el control de acceso de contribuyentes (Next.js 16, React 19, Tailwind v4, shadcn/ui).",
   "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.1",
@@ -66,6 +71,8 @@
     "@types/node": "^22",
     "@types/react": "19.2.14",
     "@types/react-dom": "19.2.3",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.2.0",
     "postcss": "^8.5",
     "tailwindcss": "^4.2.0",
     "tw-animate-css": "1.3.3",

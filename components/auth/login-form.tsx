@@ -97,12 +97,12 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="w-full max-w-[400px] border-white/10 bg-card/80 shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl">
+    <Card className="w-full max-w-[400px] border-border/70 bg-card/90 shadow-panel backdrop-blur-xl">
       <CardHeader className="space-y-3 pb-2 text-center">
-        <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-[0_0_28px_rgba(59,130,246,0.35)]">
+        <div className="mx-auto flex size-14 items-center justify-center rounded-logo bg-ink text-background shadow-card">
           <ShieldCheck className="size-7" />
         </div>
-        <CardTitle className="font-display text-2xl tracking-tight">Ingreso al sistema</CardTitle>
+        <CardTitle className="font-display text-display tracking-[-0.02em]">Ingreso al sistema</CardTitle>
         <CardDescription className="text-balance text-sm">
           Control de ingresos — Introduce tus credenciales.
         </CardDescription>
@@ -128,7 +128,7 @@ export function LoginForm() {
                 autoComplete="username"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="h-11 rounded-xl border-white/10 bg-background/50 pl-10"
+                className="h-11 rounded-xl border-border bg-input pl-10"
                 placeholder="V00000000"
                 required
               />
@@ -147,7 +147,7 @@ export function LoginForm() {
                 autoComplete="current-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="h-11 rounded-xl border-white/10 bg-background/50 pl-10"
+                className="h-11 rounded-xl border-border bg-input pl-10"
                 placeholder="••••••••"
                 required
               />

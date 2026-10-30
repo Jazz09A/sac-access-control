@@ -1,5 +1,9 @@
 /**
  * Core Type Definitions for Taxpayer Entry/Exit Management System
+ *
+ * Nullability mirrors the API contract: every field the backend declares as
+ * `Optional[...]` is serialized as `null` when absent, so it is typed as
+ * `string | null` here instead of `string | undefined`.
  */
 
 export enum ContributorType {
@@ -28,12 +32,12 @@ export type VisitCloseStatus = (typeof VISIT_CLOSE_STATUSES)[number]
 
 export interface Contributor {
   id: string
-  rif: string
-  name: string
+  rif: string | null
+  name: string | null
   type: ContributorType
-  occupation: string
-  phone: string
-  email: string
+  occupation: string | null
+  phone: string | null
+  email: string | null
   createdAt: Date
 }
 
@@ -52,18 +56,18 @@ export interface Visit {
   contributor_rif?: string | null
   ticket_no?: string | null
   fiscal_id: number
-  fiscal_name?: string
+  fiscal_name?: string | null
   reason?: string | null
-  observations?: string
-  received_by: string
+  observations?: string | null
+  received_by: string | null
   responsible_person: string
-  department: string
-  file_number?: string
+  department: string | null
+  file_number?: string | null
   entry_date: string
   entry_time: string
-  exit_date?: string
-  exit_time?: string
-  signature_image_url?: string
+  exit_date?: string | null
+  exit_time?: string | null
+  signature_image_url?: string | null
   status: VisitStatus
   created_at: string
   called_at?: string | null
@@ -74,13 +78,26 @@ export interface Visit {
   photos?: VisitPhoto[]
 }
 
+/**
+ * Single visit as returned by the detail endpoint.
+ *
+ * The API sends the optional exit/signature fields as `null`; the service
+ * normalizes them to `undefined` so the UI can treat "no value" as one case.
+ */
+export interface VisitDetail
+  extends Omit<Visit, 'exit_date' | 'exit_time' | 'signature_image_url'> {
+  exit_date?: string
+  exit_time?: string
+  signature_image_url?: string
+}
+
 export interface VisitHistory {
   id: string
-  rif: string
-  contribuyente: string
+  rif: string | null
+  contribuyente: string | null
   registro?: string | null
-  depto: string
-  motivo: string
+  depto: string | null
+  motivo: string | null
   estado: VisitStatus
 }
 

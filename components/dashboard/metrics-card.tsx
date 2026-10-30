@@ -1,4 +1,4 @@
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { LucideIcon } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -7,6 +7,7 @@ interface MetricsCardProps {
   title: string
   value: number | string
   icon: LucideIcon
+  unit?: string
   description?: string
   trend?: {
     value: number
@@ -15,43 +16,56 @@ interface MetricsCardProps {
   isLoading?: boolean
 }
 
+/**
+ * Stat card del design system SAC.
+ * Referencia: `.stat` — superficie elevada, radio 20px, label muted 11px con
+ * chip de icono circular, valor grande (28px) y unidad más chica (16px).
+ */
 export function MetricsCard({
   title,
   value,
   icon: Icon,
+  unit,
   description,
   trend,
   isLoading = false
 }: MetricsCardProps) {
   return (
-    <Card className="gap-3 bg-white/[0.03] py-4">
-      <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-0">
-        <span className="text-[10px] font-medium uppercase tracking-[0.18em] text-muted-foreground">
-          {title}
+    <Card className="min-h-[104px] justify-between gap-3 rounded-xl bg-surface-raised p-4 shadow-card transition-shadow hover:shadow-soft">
+      <CardHeader className="flex flex-row items-start justify-between space-y-0 p-0">
+        <span className="flex min-w-0 items-center gap-2 text-label text-muted-foreground">
+          <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-surface-flat">
+            <Icon className="size-3 text-brand" aria-hidden />
+          </span>
+          <span className="truncate">{title}</span>
         </span>
-        <div className="flex size-9 items-center justify-center rounded-xl border border-white/8 bg-white/[0.03]">
-          <Icon className="h-4 w-4 text-primary" />
-        </div>
+        {trend ? (
+          <span
+            className={cn(
+              'shrink-0 rounded-tag px-2 py-0.5 text-[11px] font-medium',
+              trend.value > 0
+                ? 'bg-tag text-tag-foreground'
+                : 'bg-destructive/10 text-destructive'
+            )}
+          >
+            {trend.value > 0 && '+'}
+            {trend.value}% {trend.label}
+          </span>
+        ) : null}
       </CardHeader>
-      <CardContent className="space-y-2">
+      <CardContent className="flex flex-col gap-1 p-0">
         {isLoading ? (
-          <Skeleton className="h-8 w-16" />
+          <Skeleton className="h-8 w-16 rounded-md" />
         ) : (
-          <div className="text-3xl font-semibold tracking-[-0.03em] text-foreground xl:text-[2rem]">{value}</div>
+          <div className="flex items-baseline gap-1.5">
+            <span className="text-stat tabular-nums text-foreground">{value}</span>
+            {unit ? (
+              <span className="text-unit text-muted-foreground">{unit}</span>
+            ) : null}
+          </div>
         )}
         {description && (
           <p className="text-xs leading-5 text-muted-foreground">{description}</p>
-        )}
-        {trend && (
-          <div className={cn(
-            'w-fit rounded-full border px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.12em]',
-            trend.value > 0
-              ? 'border-primary/25 bg-primary/10 text-primary'
-              : 'border-red-400/20 bg-red-500/10 text-red-300'
-          )}>
-            {trend.value > 0 && '+'}
-            {trend.value}% {trend.label}
-          </div>
         )}
       </CardContent>
     </Card>

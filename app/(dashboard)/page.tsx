@@ -112,9 +112,9 @@ export default function DashboardPage() {
       : todayVisits.filter((visit) => visit.status === VisitStatus.INCOMPLETE).length
 
   return (
-    <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-3 p-4">
+    <div className="mx-auto flex w-full max-w-[1480px] flex-col gap-4 p-4">
       <header>
-        <h1 className="text-2xl font-semibold text-foreground">{t('dashboard.heading')}</h1>
+        <h1 className="text-display text-foreground">{t('dashboard.heading')}</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{t('dashboard.intro')}</p>
       </header>
 
@@ -130,7 +130,7 @@ export default function DashboardPage() {
       />
 
       {dashboardError && !dashboardData ? (
-        <div className="flex flex-col gap-3 rounded-lg border border-red-400/20 bg-red-500/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-3 rounded-xl border border-destructive/25 bg-destructive/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-foreground">{dashboardError}</p>
           <Button variant="outline" onClick={() => void loadDashboard()}>
             {t('error.tryAgain')}
@@ -145,7 +145,7 @@ export default function DashboardPage() {
         />
       ) : null}
 
-      <div className="grid gap-3 xl:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2">
         <RifTrace />
         <OfficerPerformance
           visits={todayVisits}
@@ -155,12 +155,12 @@ export default function DashboardPage() {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-[minmax(0,1.3fr)_minmax(320px,0.95fr)]">
-        <section className="rounded-lg border border-white/8 bg-white/[0.03]" aria-labelledby="dashboard-trace-title">
-          <div className="flex items-baseline justify-between gap-3 px-4 py-3">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(320px,0.95fr)]">
+        <section className="rounded-sheet bg-surface-flat p-3" aria-labelledby="dashboard-trace-title">
+          <div className="flex items-baseline justify-between gap-3 px-1.5 pb-3">
             <div>
-              <p className="text-xs text-muted-foreground">{t('dashboard.traceLabel')}</p>
-              <h2 id="dashboard-trace-title" className="text-sm font-medium text-foreground">
+              <p className="text-label text-foreground">{t('dashboard.traceLabel')}</p>
+              <h2 id="dashboard-trace-title" className="mt-1 text-title text-foreground">
                 {t('dashboard.traceTitle')}
               </h2>
             </div>
@@ -171,24 +171,24 @@ export default function DashboardPage() {
             </p>
           </div>
           {isLoading ? (
-            <ul className="border-t border-white/8" aria-busy="true">
+            <ul className="space-y-1.5" aria-busy="true">
               {[...Array(4)].map((_, i) => (
-                <li key={i} className="px-4 py-2.5">
-                  <Skeleton className="h-4 w-2/3" />
-                  <Skeleton className="mt-2 h-3 w-1/2" />
+                <li key={i} className="rounded-xl bg-surface-raised px-3.5 py-3">
+                  <Skeleton className="h-4 w-2/3 rounded-md" />
+                  <Skeleton className="mt-2 h-3 w-1/2 rounded-md" />
                 </li>
               ))}
             </ul>
           ) : recentVisits.length === 0 ? (
-            <p className="border-t border-white/8 px-4 py-4 text-sm text-muted-foreground">
+            <p className="rounded-xl bg-surface-raised px-4 py-4 text-sm text-muted-foreground">
               {t('dashboard.recentEmpty')}
             </p>
           ) : (
-            <ul>
+            <ul className="space-y-1.5">
               {recentVisits.slice(0, 4).map((visit) => (
                 <li
                   key={visit.id}
-                  className="flex items-center justify-between gap-3 border-t border-white/8 px-4 py-2.5"
+                  className="flex items-center justify-between gap-3 rounded-xl bg-surface-raised px-3.5 py-2.5"
                 >
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium text-foreground">

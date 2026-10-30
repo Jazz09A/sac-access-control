@@ -25,26 +25,29 @@ const stations = [
   },
 ] as const
 
+/**
+ * Atajos de estación como pills elevadas (`.nav`) — referencia SeguroMapaMock.
+ */
 export function StationShortcuts() {
   const { t } = useLocale()
 
   return (
     <section aria-labelledby="dashboard-stations-title">
-      <h2 id="dashboard-stations-title" className="mb-2 text-xs text-muted-foreground">
+      <h2 id="dashboard-stations-title" className="mb-2 text-label text-foreground">
         {t('dashboard.stationsLabel')}
       </h2>
-      <nav className="flex flex-col rounded-lg border border-white/8 bg-white/[0.03] sm:flex-row">
-        {stations.map((station, index) => {
+      <nav className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {stations.map((station) => {
           const Icon = station.icon
           return (
             <Link
               key={station.href}
               href={station.href}
-              className={`flex min-w-0 flex-1 items-center gap-3 px-4 py-2.5 outline-none transition-colors hover:bg-white/[0.03] focus-visible:ring-2 focus-visible:ring-primary ${
-                index > 0 ? 'border-t border-white/8 sm:border-t-0 sm:border-l' : ''
-              }`}
+              className="flex min-w-0 items-center gap-3 rounded-pill border border-border/70 bg-surface-raised px-4 py-2.5 shadow-card outline-none transition-all hover:bg-surface-flat focus-visible:ring-2 focus-visible:ring-ring/60"
             >
-              <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface-flat">
+                <Icon className="size-4 text-brand" aria-hidden />
+              </span>
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium text-foreground">
                   {t(station.titleKey)}

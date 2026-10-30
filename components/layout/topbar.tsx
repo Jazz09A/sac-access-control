@@ -105,7 +105,7 @@ export function Topbar() {
   return (
     <>
       <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
-      <header className="border-b border-white/8 bg-background/80 backdrop-blur-xl">
+      <header className="border-b border-border/70 bg-background/80 backdrop-blur-xl">
         <div className="flex min-h-16 items-center justify-between gap-3 px-4 py-3 sm:min-h-18 sm:px-5 lg:h-20 lg:px-8 lg:py-0">
           <div className="min-w-0">
             <div className="text-[11px] font-medium uppercase tracking-[0.22em] text-muted-foreground">
@@ -116,7 +116,7 @@ export function Topbar() {
             </h2>
           </div>
 
-          <div className="hidden items-center gap-2 rounded-full border border-white/8 bg-white/[0.03] px-4 py-2 text-sm font-medium text-muted-foreground lg:flex">
+          <div className="hidden items-center gap-2 rounded-pill border border-border/70 bg-surface-raised px-4 py-2 text-sm font-medium text-muted-foreground lg:flex">
             <Clock className="h-4 w-4 text-primary" />
             <span>{currentDateTime}</span>
           </div>
@@ -127,7 +127,7 @@ export function Topbar() {
               size="icon"
               onClick={toggleTheme}
               aria-label={mounted && theme === 'dark' ? t('topbar.lightMode') : t('topbar.darkMode')}
-              className="inline-flex h-9 w-9 rounded-full border border-white/8 bg-white/[0.03] text-muted-foreground hover:bg-white/[0.06] hover:text-foreground sm:h-10 sm:w-10"
+              className="inline-flex size-9 items-center justify-center rounded-full border border-border/70 bg-surface-raised text-muted-foreground transition-colors hover:bg-surface-flat hover:text-foreground sm:size-10"
             >
               {mounted && theme === 'dark' ? (
                 <Sun className="h-4 w-4" />
@@ -141,7 +141,7 @@ export function Topbar() {
               disabled
               title={t('topbar.alertsTooltip')}
               aria-label={t('topbar.alertsTooltip')}
-              className="h-9 w-9 rounded-full border border-white/8 bg-white/[0.03] text-muted-foreground opacity-70 sm:h-10 sm:w-10"
+              className="size-9 rounded-full border border-border/70 bg-surface-raised text-muted-foreground opacity-70 transition-colors hover:bg-surface-flat hover:text-foreground sm:size-10"
             >
               <Bell className="w-4 h-4" />
             </Button>
@@ -149,10 +149,10 @@ export function Topbar() {
               <DropdownMenuTrigger asChild>
                 <button
                   type="button"
-                  className="ml-1 flex max-w-[220px] items-center gap-2 rounded-full border border-white/8 bg-white/[0.03] px-1.5 py-1 text-left outline-none transition-colors hover:bg-white/[0.06] focus-visible:ring-2 focus-visible:ring-ring sm:ml-2 sm:gap-3 sm:px-2 sm:py-1.5"
+                  className="ml-1 flex max-w-[220px] items-center gap-2 rounded-pill border border-border/70 bg-surface-raised px-1.5 py-1 text-left outline-none transition-colors hover:bg-surface-flat focus-visible:ring-2 focus-visible:ring-ring/60 sm:ml-2 sm:gap-3 sm:px-2 sm:py-1.5"
                   aria-label={t('topbar.accountSubtitle')}
                 >
-                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_0_18px_rgba(59,130,246,0.26)]">
+                  <div className="flex size-9 shrink-0 items-center justify-center rounded-full bg-ink text-background">
                     <User className="w-4 h-4" />
                   </div>
                   <div className="hidden min-w-0 flex-1 pr-1 sm:block">
@@ -164,7 +164,7 @@ export function Topbar() {
               </DropdownMenuTrigger>
               <DropdownMenuContent
                 align="end"
-                className="w-60 rounded-2xl border-white/10 bg-popover/95 p-2 shadow-[0_24px_80px_rgba(0,0,0,0.45)] backdrop-blur-xl"
+                className="w-60 rounded-xl border-border/70 bg-popover/95 p-2 shadow-panel backdrop-blur-xl"
                 sideOffset={8}
               >
                 <DropdownMenuLabel className="px-2 py-1.5 text-xs font-normal text-muted-foreground">
@@ -174,7 +174,7 @@ export function Topbar() {
                   <p className="truncate text-sm font-semibold text-foreground">{displayName}</p>
                   <p className="text-xs text-muted-foreground">{userRole ? (userRole === 'admin' ? 'Administrador' : 'Usuario') : t('topbar.role')}</p>
                 </div>
-                <DropdownMenuSeparator className="bg-white/10" />
+                <DropdownMenuSeparator className="bg-border" />
                 {userRole === 'admin' ? (
                   <DropdownMenuItem
                     className="cursor-pointer gap-2 rounded-xl py-2.5"
@@ -209,7 +209,7 @@ export function Topbar() {
                     <Settings className="h-4 w-4" />
                     {t('topbar.moreSettings')}
                   </DropdownMenuSubTrigger> */}
-                  <DropdownMenuSubContent className="rounded-xl border-white/10 bg-popover/95 p-2 backdrop-blur-xl">
+                  <DropdownMenuSubContent className="rounded-xl border-border/70 bg-popover/95 p-2 backdrop-blur-xl">
                     <DropdownMenuItem
                       className="cursor-pointer gap-2 rounded-lg py-2"
                       onClick={() => router.push('/settings#idioma-region')}
@@ -235,7 +235,7 @@ export function Topbar() {
                     )}
                     {t('topbar.appearance')}
                   </DropdownMenuSubTrigger> */}
-                  <DropdownMenuSubContent className="rounded-xl border-white/10 bg-popover/95 p-2 backdrop-blur-xl">
+                  <DropdownMenuSubContent className="rounded-xl border-border/70 bg-popover/95 p-2 backdrop-blur-xl">
                     <DropdownMenuRadioGroup
                       value={mounted ? (theme ?? 'dark') : 'dark'}
                       onValueChange={(v) => setTheme(v)}
@@ -249,7 +249,7 @@ export function Topbar() {
                     </DropdownMenuRadioGroup>
                   </DropdownMenuSubContent>
                 </DropdownMenuSub>
-                <DropdownMenuSeparator className="bg-white/10" />
+                <DropdownMenuSeparator className="bg-border" />
                 <DropdownMenuItem
                   variant="destructive"
                   className="cursor-pointer gap-2 rounded-xl py-2.5 focus:text-destructive"
