@@ -72,8 +72,9 @@ Generar uno: `openssl rand -hex 32`.
 | Ruta | Layout | Uso |
 |------|--------|-----|
 | `/gate` | Fullscreen (`app/gate/layout.tsx`, sin `MainLayout`) | **Garita**: cara estable → recognize (sin botón); fallback **cédula** (sin RIF/nombre/motivo/fiscal); enroll manda solo cédula; destino = departamento → `POST /visits/` + ticket. Salida: `GET /visits?cedula=&open=true` (no fuerza hoy); 1 abierta → auto `PATCH .../exit`; varias → lista |
+| `/gate/scan` | Fullscreen (hereda `app/gate/layout.tsx`) | **Escaneo**: ingreso/salida por documento de identidad o certificado fiscal. Código 2D leído **en el dispositivo** (jsQR) o número impreso leído por OCR en el servidor. No reemplaza la garita: convive con ella |
 | `/desk` | Dashboard | **Taquilla**: cola FIFO (etiqueta = nombre o cédula), `PATCH .../call`, cronómetro `called_at`, `PATCH .../intake` `{name, reason, rif?}`, close express `atendido\|incompleto\|remitido` (exige nombre y motivo). Live WS o poll |
-| `/` | Dashboard | **Gerencia**: supervisión del flujo (no opera ingreso/taquilla). Atajos a Garita y Taquilla; pipeline del día (espera, taquilla, en sede, incompleto, salidas). Métricas, RIF y rendimiento por fiscal |
+| `/` | Dashboard | **Gerencia**: supervisión del flujo (no opera ingreso/taquilla). Atajos a Garita, Escaneo y Taquilla; pipeline del día (espera, taquilla, en sede, incompleto, salidas). Métricas, RIF y rendimiento por fiscal |
 | `/search` | Dashboard | Búsqueda de visitas/contribuyentes |
 | `/fiscals` | Dashboard | Fiscales sincronizados |
 | `/settings` | Dashboard | Ajustes |
@@ -81,7 +82,7 @@ Generar uno: `openssl rand -hex 32`.
 | `/entry` | — | Redirige a `/gate`. No está en el menú |
 | `/login` | — | Login |
 
-Sidebar: Dashboard `/`, Garita `/gate`, Taquilla `/desk`, Búsqueda `/search`, Fiscales `/fiscals`, Ajustes `/settings`. **No hay «Registrar Entrada».**
+Sidebar: Dashboard `/`, Garita `/gate`, Escaneo `/gate/scan`, Taquilla `/desk`, Búsqueda `/search`, Fiscales `/fiscals`, Ajustes `/settings`. **No hay «Registrar Entrada».**
 
 ---
 
@@ -103,6 +104,34 @@ Tras un cambio del secreto hay que **volver a iniciar sesión**.
 Los binarios viven en `public/vendor/mediapipe/` (`face_landmarker.task`, `vision_bundle.mjs`, `wasm`). `lib/gate/face-mesh.ts` los carga desde `/vendor/mediapipe`.
 
 **No instalar MediaPipe por npm.** El modelo pesa ~3.7 MB y se sirve desde el propio origen.
+
+---
+
+## Escaneo de documentos (`/gate/scan`)
+
+Estación de **ingreso alterno**: identifica por documento de identidad o certificado fiscal. **No reemplaza** la biometría ni la cédula manual de `/gate`; conviven.
+
+> **Feature flag.** La estación aparece solo si el backend tiene `SCAN_ENABLED=true`. Con el flag apagado, el backend responde 403 en las rutas de lectura y la consola esconde el acceso (menú, atajo y la propia página). Se enciende/apaga desde el backend, sin recompilar el frontend.
+
+| Capa | Archivo | Qué hace |
+|---|---|---|
+| Cámara | `lib/scan/camera.ts` | Fuerza la cámara **trasera**, enciende la **linterna** de forma continua y pide **enfoque continuo** |
+| Código 2D | `lib/scan/code2d.ts` | Decodifica con `jsQR` **en el dispositivo**: al servidor solo llega el texto |
+| Captura | `lib/scan/capture.ts` | Recorta a la guía visual, comprime a ≤ 45 KB y devuelve **una** imagen estática |
+| Identificadores | `lib/scan/identifiers.ts` | Réplica en TS de `identifiers.py` del backend (cédula / RIF) |
+| API | `services/scanning.ts` | `/scanning/capabilities`, `/scanning/resolve`, `/scanning/ocr` |
+
+Reglas que no se deben romper:
+
+- **Nunca** enviar video ni múltiples fotogramas. Una captura estática por lectura.
+- El código 2D **no** se manda como imagen: se decodifica localmente.
+- El OCR es del servidor; el cliente solo recorta y comprime.
+
+### Instalable / pantalla completa
+
+`app/manifest.ts` declara `display: "fullscreen"` y `orientation: "portrait"`; `public/sw.js` (registrado por `components/providers/pwa-register.tsx`) hace la app instalable y deja el shell cacheado para que la estación abra aunque caiga la LAN. **La API nunca se cachea**: un dato viejo en control de acceso es peor que no tener dato.
+
+> La linterna y el enfoque continuo dependen del navegador y del dispositivo. Cuando no están disponibles, la estación sigue siendo usable (el badge lo indica).
 
 ---
 
@@ -134,11 +163,12 @@ Tokens, radios y jerarquía tipográfica documentados en [`docs/design-system.md
 app/                  rutas (App Router) + BFF en app/api/
 components/
   ui/                 primitivas shadcn/ui
-  dashboard/ desk/ gate/ contributors/ ...
+  dashboard/ desk/ gate/ scan/ contributors/ ...
   layout/ providers/  chrome de la app
 lib/
   api/                cliente HTTP, token, sesión
   gate/               captura, face-mesh, pose, estabilidad
+  scan/               cámara trasera, código 2D, recorte, identificadores
   desk/               lógica de cola
   design-tokens.ts    tokens consumibles desde TS
 services/             llamadas a la API por dominio

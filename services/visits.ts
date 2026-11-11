@@ -140,11 +140,17 @@ export async function createVisitWithPhoto(data: CreateVisitWithPhotoRequest): P
   if (data.entry_date) formData.append('entry_date', data.entry_date)
   if (data.entry_time) formData.append('entry_time', data.entry_time)
 
-  // Misma lógica que lib/api/client: en el navegador solo existe NEXT_PUBLIC_*; si no, localhost.
+  // Misma lógica que lib/api/client: en el navegador la llamada va al proxy
+  // same-origin (/api/v1/...) de esta consola; en el servidor, directo al
+  // backend.
   const baseUrl =
-    process.env.NEXT_PUBLIC_BACKEND_URL
-    || process.env.NEXT_PUBLIC_API_BASE_URL
-    || DEFAULT_LOCAL_BACKEND_URL
+    typeof window === 'undefined'
+      ? (
+          process.env.BACKEND_URL ||
+          process.env.API_BASE_URL ||
+          DEFAULT_LOCAL_BACKEND_URL
+        ).replace(/\/+$/, '')
+      : ''
 
   // Send request without Content-Type header (browser sets it with boundary)
   const token = await getAccessToken()
@@ -153,7 +159,7 @@ export async function createVisitWithPhoto(data: CreateVisitWithPhotoRequest): P
     headers.set('Authorization', `Bearer ${token}`)
   }
 
-  const response = await fetch(`${baseUrl.replace(/\/+$/, '')}/api/v1/visits/`, {
+  const response = await fetch(`${baseUrl}/api/v1/visits/`, {
     method: 'POST',
     body: formData,
     headers,
@@ -380,6 +386,103 @@ export async function markVisitAsAttended(visitId: string): Promise<Visit> {
   return apiRequest<Visit>(`/api/v1/visits/${visitId}/attend`, {
     method: 'PATCH'
   })
+}
+
+/**
+ * Transición de estado con matriz + auditoría (F2).
+ *
+ * - Adelante: permitido sin razón.
+ * - Atrás/lateral: el backend exige `reason` (>= 10 chars) y la audita
+ *   como reversión (`is_reversal=true`).
+ * - Desde `finalizado` no se puede mover (el cierre es irreversible).
+ * - `expected_status` evita arrastrar una tarjeta obsoleta (409).
+ */
+export interface TransitionVisitRequest {
+  to_status: string
+  /** Estado que vio el cliente; si difiere el backend responde 409. */
+  expected_status?: string
+  /** Razón obligatoria para reversiones (>= 10 caracteres). */
+  reason?: string
+}
+
+export async function transitionVisit(
+  visitId: string,
+  data: TransitionVisitRequest
+): Promise<Visit> {
+  return apiRequest<Visit>(`/api/v1/visits/${visitId}/transition`, {
+    method: 'PATCH',
+    body: JSON.stringify(data)
+  })
+}
+
+/** Transición registrada en la auditoría. */
+export interface VisitTransitionRecord {
+  id: number
+  visit_id: string
+  from_status: string
+  to_status: string
+  is_reversal: boolean
+  reason: string | null
+  actor_person_id: string
+  actor_name: string | null
+  created_at: string | null
+}
+
+/** Entrada de la bitácora del trámite. */
+export interface VisitActionRecord {
+  id: number
+  visit_id: string
+  action: string
+  detail: string
+  actor_person_id: string
+  actor_name: string | null
+  created_at: string | null
+}
+
+export interface VisitAudit {
+  visit_id: string
+  transitions: VisitTransitionRecord[]
+  actions: VisitActionRecord[]
+}
+
+/** Historia completa: transiciones (con reversiones y razones) + bitácora. */
+export async function getVisitAudit(visitId: string): Promise<VisitAudit> {
+  return apiRequest<VisitAudit>(`/api/v1/visits/${visitId}/audit`)
+}
+
+/** Bitácora cronológica del trámite. */
+export async function getVisitActions(visitId: string): Promise<VisitActionRecord[]> {
+  const data = await apiRequest<VisitActionRecord[]>(
+    `/api/v1/visits/${visitId}/actions`
+  )
+  return Array.isArray(data) ? data : []
+}
+
+/** Registra una acción del trámite en la bitácora (con hora y autor). */
+export async function createVisitAction(
+  visitId: string,
+  data: { action: string; detail: string }
+): Promise<VisitActionRecord> {
+  return apiRequest<VisitActionRecord>(`/api/v1/visits/${visitId}/actions`, {
+    method: 'POST',
+    body: JSON.stringify(data)
+  })
+}
+
+/**
+ * Tablero Kanban del día: los 6 estados operativos del área.
+ * El área la impone el servidor según la adscripción del funcionario.
+ */
+export async function getVisitBoard(params?: {
+  department?: string
+  entry_date?: string
+}): Promise<Visit[]> {
+  const search = new URLSearchParams()
+  if (params?.department) search.set('department', params.department)
+  if (params?.entry_date) search.set('entry_date', params.entry_date)
+  const qs = search.toString()
+  const data = await apiRequest<Visit[]>(`/api/v1/visits/board${qs ? `?${qs}` : ''}`)
+  return Array.isArray(data) ? data : []
 }
 
 /**

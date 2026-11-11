@@ -41,19 +41,8 @@ export const STATUS_COLORS: Record<VisitStatus, string> = {
   [VisitStatus.FINISHED]: 'bg-green-100 text-green-800'
 }
 
-export const DESK_DEPARTMENT_STORAGE_KEY = 'sac_desk_department'
-
-export const DEPARTMENTS = [
-  'Administración',
-  'Finanzas',
-  'Operaciones',
-  'Recursos Humanos',
-  'Legal',
-  'Tecnología',
-  'Ventas',
-  'Otro'
-]
-
+// Las áreas ya no se fijan aquí: son un catálogo del backend (`GET /api/v1/areas`)
+// que el super administrador crea y mantiene en `/admin/areas`.
 export const VISIT_REASONS = [
   'VDF ',
   'Auditoría',

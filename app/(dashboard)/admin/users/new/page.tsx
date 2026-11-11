@@ -20,6 +20,8 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useLocale } from '@/components/providers/locale-provider'
+import { assignUserArea, listAreas } from '@/services/areas'
+import { Area } from '@/types'
 
 const createUserSchema = z.object({
   person_id: z.string().min(5, 'Mínimo 5 caracteres').max(20),
@@ -56,6 +58,24 @@ export default function NewUserPage() {
   const [checking, setChecking] = useState(true)
   const [isAdmin, setIsAdmin] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  // Adscripción de área (F1): se aplica tras crear el usuario.
+  const [areas, setAreas] = useState<Area[]>([])
+  const [areaId, setAreaId] = useState<string>('none')
+
+  useEffect(() => {
+    let cancel = false
+    void (async () => {
+      try {
+        const data = await listAreas()
+        if (!cancel) setAreas(data.filter((area) => area.active))
+      } catch {
+        if (!cancel) setAreas([])
+      }
+    })()
+    return () => {
+      cancel = true
+    }
+  }, [])
 
   const {
     register,
@@ -124,6 +144,19 @@ export default function NewUserPage() {
         toast.error(msg)
         return
       }
+
+      // Adscripción de área (opcional). Si falla, no se pierde el usuario
+      // creado: se avisa y se puede adscribir después.
+      const newUserId = typeof body?.id === 'string' ? body.id : null
+      if (newUserId && areaId !== 'none') {
+        try {
+          await assignUserArea(newUserId, Number(areaId))
+        } catch (assignError) {
+          console.error(assignError)
+          toast.error(t('users.create.areaAssignError'))
+        }
+      }
+
       toast.success(t('users.create.success'))
       router.push('/')
     } catch (e) {
@@ -234,6 +267,24 @@ export default function NewUserPage() {
               <SelectItem value="admin">{t('users.create.roleAdmin')}</SelectItem>
             </SelectContent>
           </Select>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="area">{t('users.create.area')}</Label>
+          <Select value={areaId} onValueChange={setAreaId}>
+            <SelectTrigger id="area" className="h-11 rounded-xl">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="none">{t('users.create.areaNone')}</SelectItem>
+              {areas.map((area) => (
+                <SelectItem key={area.id} value={String(area.id)}>
+                  {area.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <p className="text-xs text-muted-foreground">{t('users.create.areaHint')}</p>
         </div>
 
         <div className="flex items-center justify-between gap-3 rounded-xl border border-border/60 p-3">

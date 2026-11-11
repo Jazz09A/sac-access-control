@@ -14,7 +14,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { FiscalSelector } from '@/components/fiscals/fiscal-selector'
-import { DEPARTMENTS, VISIT_REASONS } from '@/utils/constants'
+import { VISIT_REASONS } from '@/utils/constants'
 import { buildVenezuelaDateTime, getVenezuelaDateTimeInput } from '@/utils/formatters'
 import { Fiscal } from '@/types'
 

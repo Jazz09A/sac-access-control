@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { RecentVisits } from '@/components/dashboard/recent-visits'
 import { OperationsMetrics } from '@/components/dashboard/operations-metrics'
 import { RifTrace } from '@/components/dashboard/rif-trace'
+import { LiveOverview } from '@/components/dashboard/live-overview'
 import { OfficerPerformance } from '@/components/dashboard/officer-performance'
 import { StationShortcuts } from '@/components/dashboard/station-shortcuts'
 import { DayPipeline } from '@/components/dashboard/day-pipeline'
@@ -95,6 +96,9 @@ export default function DashboardPage() {
   }, [t])
 
   useEffect(() => {
+    // Carga inicial del dashboard: patrón fetch-on-mount; los setStates
+    // ocurren tras los awaits dentro de loadDashboard.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadDashboard()
   }, [loadDashboard])
 
@@ -128,6 +132,8 @@ export default function DashboardPage() {
         incompleteError={visitsError ? t('dashboard.pipelineIncompleteError') : null}
         onRetry={() => void loadDashboard()}
       />
+
+      <LiveOverview />
 
       {dashboardError && !dashboardData ? (
         <div className="flex flex-col gap-3 rounded-xl border border-destructive/25 bg-destructive/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">

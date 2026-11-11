@@ -13,6 +13,7 @@ import { IdentityPanel } from '@/components/gate/identity-panel'
 import { GateModeToggle } from '@/components/gate/mode-toggle'
 import { TicketPanel } from '@/components/gate/ticket-panel'
 import { useLocale } from '@/components/providers/locale-provider'
+import { useScanFeature } from '@/components/providers/scan-feature-provider'
 import { ApiError } from '@/lib/api/client'
 import type { FaceCapture, GateIdentity, GateMode, MeshQuality } from '@/lib/gate/types'
 import { createGateVisit, exitGateVisit, listOpenVisits } from '@/lib/gate/visits'
@@ -59,6 +60,7 @@ function identityFromRecognize(result: {
 
 export function GateKiosk() {
   const { t } = useLocale()
+  const { enabled: scanEnabled } = useScanFeature()
   const [mode, setMode] = useState<GateMode>('entry')
   const [cameraKey, setCameraKey] = useState(0)
   const [paused, setPaused] = useState(false)
@@ -313,6 +315,11 @@ export function GateKiosk() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <GateModeToggle mode={mode} disabled={busySteps} onChange={(next) => resetSession(next)} />
+          {scanEnabled ? (
+            <Button asChild variant="outline" className="text-muted-foreground">
+              <Link href="/gate/scan">{t('scan.linkFromGate')}</Link>
+            </Button>
+          ) : null}
           <Button asChild variant="ghost" className="text-muted-foreground">
             <Link href="/">{t('gate.backToConsole')}</Link>
           </Button>

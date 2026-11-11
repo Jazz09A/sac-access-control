@@ -14,17 +14,22 @@ export class ApiError extends Error {
 }
 
 export const getApiBaseUrl = () => {
-  // Client-side: only NEXT_PUBLIC_* variables are available
-  // Server-side: both NEXT_PUBLIC_BACKEND_URL and BACKEND_URL are available
   const isServer = typeof window === 'undefined'
 
-  const baseUrl =
-    process.env.NEXT_PUBLIC_BACKEND_URL
-    || (isServer ? process.env.BACKEND_URL : undefined)
-    || (isServer ? process.env.API_BASE_URL : undefined)
-    || DEFAULT_LOCAL_BACKEND_URL
+  if (!isServer) {
+    // En el navegador siempre same-origin: la petición pasa por el proxy
+    // /api/v1/[...path] de esta misma consola. Así el backend no necesita
+    // ser público (ni CORS, ni actualizar ALLOWED_ORIGINS cuando cambia el
+    // subdominio del túnel de Cloudflare).
+    return ''
+  }
 
-  return baseUrl.replace(/\/+$/, '')
+  // En el servidor se habla directo con el backend: BACKEND_URL es el origen
+  // sin /api/v1.
+  const serverUrl =
+    process.env.BACKEND_URL || process.env.API_BASE_URL || DEFAULT_LOCAL_BACKEND_URL
+
+  return serverUrl.replace(/\/+$/, '')
 }
 
 const buildUrl = (path: string) => `${getApiBaseUrl()}${path.startsWith('/') ? path : `/${path}`}`

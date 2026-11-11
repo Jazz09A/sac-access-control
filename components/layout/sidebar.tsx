@@ -11,26 +11,36 @@ import {
   Sparkles,
   UserCheck,
   ScanFace,
+  ScanLine,
   Ticket,
+  Building2,
+  BarChart3,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { filterNavByPreviewRole } from '@/lib/dev-role-preview'
 import { Button } from '@/components/ui/button'
 import { useLocale } from '@/components/providers/locale-provider'
 import { useDevRolePreview } from '@/components/providers/dev-role-preview-provider'
+import { useScanFeature } from '@/components/providers/scan-feature-provider'
 
 const navConfig = [
   { href: '/', msgKey: 'nav.dashboard' as const, icon: LayoutDashboard },
   { href: '/gate', msgKey: 'nav.gate' as const, icon: ScanFace },
+  { href: '/gate/scan', msgKey: 'nav.scan' as const, icon: ScanLine, feature: 'scan' as const },
   { href: '/desk', msgKey: 'nav.desk' as const, icon: Ticket },
   { href: '/search', msgKey: 'nav.search' as const, icon: Search },
   { href: '/fiscals', msgKey: 'nav.fiscals' as const, icon: UserCheck },
+  { href: '/admin/areas', msgKey: 'nav.areas' as const, icon: Building2 },
+  { href: '/reports', msgKey: 'nav.reports' as const, icon: BarChart3 },
   { href: '/settings', msgKey: 'nav.settings' as const, icon: Settings },
 ]
 
 function usePreviewNav() {
   const { role } = useDevRolePreview()
-  return filterNavByPreviewRole(navConfig, role)
+  const { enabled: scanEnabled } = useScanFeature()
+  const items = filterNavByPreviewRole(navConfig, role)
+  // La estacion de escaneo solo aparece si el backend la tiene habilitada.
+  return items.filter((item) => !('feature' in item && item.feature === 'scan') || scanEnabled)
 }
 
 export function Sidebar() {

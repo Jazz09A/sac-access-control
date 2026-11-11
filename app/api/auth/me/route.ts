@@ -10,6 +10,8 @@ type MePayload = {
   username: string | null
   fullName?: string | null
   role?: string | null
+  area?: string | null
+  area_id?: number | null
 }
 
 type BackendMeResponse = {
@@ -19,6 +21,9 @@ type BackendMeResponse = {
   role: string
   email?: string
   is_active?: boolean
+  /** Área adscrita (F1). */
+  area?: string | null
+  area_id?: number | null
 }
 
 function normalizeBackendOrigin(raw: string): string {
@@ -90,6 +95,8 @@ export async function GET() {
     username: personId,
     fullName: storedUserName || backendUser?.full_name || null,
     role: backendUser?.role || null,
+    area: backendUser?.area ?? null,
+    area_id: backendUser?.area_id ?? null
   }
 
   // console.log('[API Me] Response payload:', payload)

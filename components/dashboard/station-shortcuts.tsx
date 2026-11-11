@@ -1,8 +1,9 @@
 'use client'
 
 import Link from 'next/link'
-import { ScanFace, Ticket } from 'lucide-react'
+import { ScanFace, ScanLine, Ticket } from 'lucide-react'
 import { useLocale } from '@/components/providers/locale-provider'
+import { useScanFeature } from '@/components/providers/scan-feature-provider'
 
 const stations = [
   {
@@ -10,6 +11,13 @@ const stations = [
     titleKey: 'dashboard.cta.gateTitle',
     lineKey: 'dashboard.cta.gateLabel',
     icon: ScanFace,
+  },
+  {
+    href: '/gate/scan',
+    titleKey: 'dashboard.cta.scanTitle',
+    lineKey: 'dashboard.cta.scanLabel',
+    icon: ScanLine,
+    feature: 'scan' as const,
   },
   {
     href: '/desk',
@@ -24,6 +32,10 @@ const stations = [
  */
 export function StationShortcuts() {
   const { t } = useLocale()
+  const { enabled: scanEnabled } = useScanFeature()
+  const visible = stations.filter(
+    (station) => !('feature' in station && station.feature === 'scan') || scanEnabled,
+  )
 
   return (
     <section aria-labelledby="dashboard-stations-title">
@@ -31,7 +43,7 @@ export function StationShortcuts() {
         {t('dashboard.stationsLabel')}
       </h2>
       <nav className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {stations.map((station) => {
+        {visible.map((station) => {
           const Icon = station.icon
           return (
             <Link

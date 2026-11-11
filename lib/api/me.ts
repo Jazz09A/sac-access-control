@@ -3,6 +3,8 @@ export type SessionUser = {
   role: string | null
   username: string | null
   fullName: string | null
+  /** Área adscrita (F1). La taquilla la usa para abrir su propia cola. */
+  area: string | null
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
@@ -17,6 +19,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     role?: string | null
     username?: string | null
     fullName?: string | null
+    area?: string | null
   } | null
 
   if (!payload) return null
@@ -26,5 +29,6 @@ export async function getSessionUser(): Promise<SessionUser | null> {
     role: payload.role ?? null,
     username: payload.username ?? null,
     fullName: payload.fullName ?? null,
+    area: payload.area ?? null,
   }
 }

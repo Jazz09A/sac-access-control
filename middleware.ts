@@ -85,5 +85,12 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!api/|_next/static|_next/image|favicon.ico|vendor/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mjs|wasm|task)$).*)'],
+  // `sw.js` y `.webmanifest` quedan fuera a proposito:
+  //  - el service worker se pide por script; si el middleware lo redirigiera a
+  //    /login, el registro fallaria ("behind a redirect") y la PWA no se
+  //    podria instalar en el movil.
+  //  - el manifest se pide sin sesion (lo lee el navegador antes de que el
+  //    usuario haya entrado). Con el middleware delante se redirigía a /login
+  //    y la app no era instalable.
+  matcher: ['/((?!api/|sw\\.js|.*\\.webmanifest$|_next/static|_next/image|favicon.ico|vendor/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mjs|wasm|task)$).*)'],
 }

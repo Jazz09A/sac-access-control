@@ -1,7 +1,24 @@
-import { getApiBaseUrl } from '@/lib/api/client'
+import { DEFAULT_LOCAL_BACKEND_URL } from '@/utils/constants'
+
+/**
+ * Base del WebSocket de visitas.
+ *
+ * El WebSocket NO puede pasar por el proxy HTTP de Next (una route handler no
+ * hace upgrade de protocolo), asi que va directo al backend. Si no hay una
+ * URL publica configurada, se usa el origen actual; y si tampoco conecta,
+ * `use-visit-live` cae a polling de 9 s, que es un modo soportado.
+ */
+function websocketBase(): string {
+  if (typeof window === 'undefined') {
+    return (process.env.BACKEND_URL || DEFAULT_LOCAL_BACKEND_URL).replace(/\/+$/, '')
+  }
+  const publicBackend = process.env.NEXT_PUBLIC_BACKEND_URL
+  if (publicBackend) return publicBackend.replace(/\/+$/, '')
+  return window.location.origin
+}
 
 export function buildVisitsWebSocketUrl(accessToken: string): string {
-  const httpUrl = new URL('/api/v1/ws/visits', getApiBaseUrl())
+  const httpUrl = new URL('/api/v1/ws/visits', websocketBase())
   httpUrl.searchParams.set('access_token', accessToken)
   httpUrl.protocol = httpUrl.protocol === 'https:' ? 'wss:' : 'ws:'
   return httpUrl.toString()
@@ -15,6 +32,8 @@ export const VISIT_LIVE_EVENTS = new Set([
   'visit.updated',
   'visit.attended',
   'visit.deleted',
+  // F2/F3: transición genérica del tablero Kanban
+  'visit.transitioned',
 ])
 
 export function isVisitLiveEvent(eventType: unknown): boolean {

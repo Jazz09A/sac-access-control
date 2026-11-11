@@ -142,6 +142,9 @@ export const GateCamera = forwardRef<GateCameraHandle, GateCameraProps>(function
     const video = videoRef.current
     const meshCanvas = meshRef.current
     if (!video || !meshCanvas) return
+    // Tipo explicito: TS no conserva el estrechamiento dentro del closure.
+    const element: HTMLVideoElement = video
+    const mesh: HTMLCanvasElement = meshCanvas
 
     let cancelled = false
 
@@ -160,14 +163,14 @@ export const GateCamera = forwardRef<GateCameraHandle, GateCameraProps>(function
           return
         }
         streamRef.current = stream
-        video.srcObject = stream
-        video.muted = true
-        video.playsInline = true
-        await video.play().catch(() => {})
+        element.srcObject = stream
+        element.muted = true
+        element.playsInline = true
+        await element.play().catch(() => {})
         updateStatus('ready')
         await startFaceMesh({
-          video,
-          canvas: meshCanvas,
+          video: element,
+          canvas: mesh,
           onQuality: handleQuality,
         })
       } catch (error) {

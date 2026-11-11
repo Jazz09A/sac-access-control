@@ -1,10 +1,11 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Loader2, CheckCircle, AlertCircle, XCircle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { Label } from '@/components/ui/label'
 import { toast } from 'sonner'
 import { ContributorForm } from './contributor-form'
 import { VisitForm } from './visit-form'
@@ -12,6 +13,8 @@ import { PhotoUpload } from './photo-upload'
 import { entrySchema, type EntryInput } from '@/schemas/entry'
 import { buildVenezuelaDateTime, getVenezuelaDateTimeInput, formatDateForAPI, formatTimeForAPI } from '@/utils/formatters'
 import { createVisitWithPhoto } from '@/services/visits'
+import { listAreas } from '@/services/areas'
+import { Area } from '@/types'
 import { getVenezuelaDate, getVenezuelaTime } from '@/utils/formatters'
 
 interface EntryFormProps {
@@ -22,7 +25,24 @@ export function EntryForm({ onSuccess }: EntryFormProps) {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
   const [photoKey, setPhotoKey] = useState(0)
+  // Catálogo dinámico de áreas (F1): sustituye al 'Fiscalización' fijo.
+  const [areas, setAreas] = useState<Area[]>([])
   const nowInVenezuela = getVenezuelaDateTimeInput()
+
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const data = await listAreas()
+        if (!cancelled) setAreas(data.filter((area) => area.active))
+      } catch {
+        if (!cancelled) setAreas([])
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [])
 
   const {
     register,
@@ -49,7 +69,7 @@ export function EntryForm({ onSuccess }: EntryFormProps) {
         reason: '',
         observations: '',
         fiscalId: undefined as unknown as number, // Will be set by FiscalSelector
-        department: 'Fiscalización', // Auto-set department
+        department: '', // Se elige del catálogo de áreas (GET /areas)
         fileNumber: ''
       },
       photoUrl: ''
@@ -121,13 +141,18 @@ export function EntryForm({ onSuccess }: EntryFormProps) {
       !visit?.fiscalId,
       'Fiscal'
     )
+    checkField(
+      Boolean(errors.visit?.department),
+      !visit?.department || visit.department.trim() === '',
+      'Área'
+    )
 
     // Photo is always "incomplete" if not provided
     if (!photoFile) {
       incompleteFields.push('Foto del contribuyente')
     }
 
-    const totalFields = 8
+    const totalFields = 9
     const invalidCount = incompleteFields.length + errorFields.length
     const validFields = totalFields - invalidCount
     const isComplete = invalidCount === 0 && photoFile !== null
@@ -159,7 +184,7 @@ export function EntryForm({ onSuccess }: EntryFormProps) {
         reason: '',
         observations: '',
         fiscalId: undefined as unknown as number,
-        department: 'Fiscalización',
+        department: '',
         fileNumber: ''
       },
       photoUrl: ''
@@ -175,7 +200,7 @@ export function EntryForm({ onSuccess }: EntryFormProps) {
       const entryDateStr = formatDateForAPI(entryDate)
       const entryTimeStr = formatTimeForAPI(entryDate)
 
-      // Prepare request data - department is always "Fiscalización"
+      // Prepare request data - department comes from the areas catalog
       const visitRequest = {
         contributor_rif: data.contributor.rif,
         contributor_name: data.contributor.name,
@@ -183,7 +208,7 @@ export function EntryForm({ onSuccess }: EntryFormProps) {
         fiscal_id: data.visit.fiscalId,
         reason: data.visit.reason,
         observations: data.visit.observations || undefined,
-        department: 'Fiscalización', // Always send Fiscalización
+        department: data.visit.department,
         file_number: data.visit.fileNumber || undefined,
         entry_date: entryDateStr,
         entry_time: entryTimeStr,
@@ -221,6 +246,33 @@ export function EntryForm({ onSuccess }: EntryFormProps) {
 
       {/* Visit Section */}
       <VisitForm register={register} control={control} formState={formState} setValue={setValue} />
+
+      {/* Area Section: catálogo dinámico, nada fijo */}
+      <div className="space-y-2 rounded-[18px] border border-border/60 bg-muted/20 p-4">
+        <Label htmlFor="area" className="text-xs font-medium uppercase tracking-[0.18em] text-muted-foreground">
+          Área de destino <span className="text-destructive">*</span>
+        </Label>
+        <select
+          id="area"
+          className="h-10 w-full rounded-xl border border-border bg-background px-3 text-sm text-foreground"
+          value={(watchedValues?.visit?.department as string) ?? ''}
+          aria-invalid={Boolean(formState.errors.visit?.department)}
+          onChange={(event) =>
+            setValue('visit.department', event.target.value, { shouldValidate: true })
+          }
+          required
+        >
+          <option value="">{areas.length === 0 ? 'No hay áreas disponibles' : 'Selecciona el área'}</option>
+          {areas.map((area) => (
+            <option key={area.id} value={area.name}>
+              {area.name}
+            </option>
+          ))}
+        </select>
+        {formState.errors.visit?.department && (
+          <p className="text-sm text-destructive">{formState.errors.visit.department.message}</p>
+        )}
+      </div>
 
       {/* Photo Upload Section */}
       <div className="space-y-6">

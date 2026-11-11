@@ -134,3 +134,38 @@ export interface Fiscal {
   supervisor_id: string
   status: boolean
 }
+
+/**
+ * Área de trabajo (catálogo creado por el super administrador).
+ * Reemplaza el `DEPARTMENTS` hardcodeado: la garita, la taquilla y los
+ * reportes trabajan contra este catálogo dinámico.
+ */
+export interface Area {
+  id: number
+  name: string
+  description: string | null
+  active: boolean
+  created_at: string | null
+}
+
+export interface AreaCreateInput {
+  name: string
+  description?: string | null
+}
+
+export interface AreaUpdateInput {
+  name?: string
+  description?: string | null
+  active?: boolean
+}
+
+/** Adscripción funcionario → área (PUT /areas/assignments/{user_id}). */
+export interface UserAssignment {
+  user_id: string
+  person_id: string
+  full_name: string
+  role: string
+  is_active: boolean
+  area_id: number | null
+  area_name: string | null
+}

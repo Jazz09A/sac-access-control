@@ -28,8 +28,7 @@ export const visitSchema = z.object({
     .positive('ID de fiscal debe ser positivo'),
   department: z
     .string()
-    .optional()
-    .default('Fiscalización'),
+    .min(1, 'Selecciona el área de destino'),
   fileNumber: z
     .string()
     .max(50, 'Número de expediente no puede exceder 50 caracteres')
