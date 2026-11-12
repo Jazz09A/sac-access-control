@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { captureJpegDataUrl, clampLandmarks, dataUrlToJpegFile } from '@/lib/gate/capture'
 import {
+  getLatestBlendshapes,
   getLatestFaceCount,
   getLatestLandmarks,
   isMeshFallback,
@@ -12,6 +13,7 @@ import {
   startFaceMesh,
   stopFaceMesh,
 } from '@/lib/gate/face-mesh'
+import { PassiveLiveness, type LivenessState } from '@/lib/gate/liveness'
 import { faceCenterOffset, isGrantPose, poseFromLandmarks } from '@/lib/gate/pose-utils'
 import { StabilityTracker, STABILITY_COOLDOWN_MS } from '@/lib/gate/stability'
 import type { FaceCapture, MeshQuality } from '@/lib/gate/types'
@@ -42,6 +44,7 @@ export const GateCamera = forwardRef<GateCameraHandle, GateCameraProps>(function
   const captureRef = useRef<HTMLCanvasElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const stabilityRef = useRef(new StabilityTracker())
+  const livenessRef = useRef(new PassiveLiveness())
   const cooldownUntilRef = useRef(0)
   const busyRef = useRef(false)
   const pausedRef = useRef(paused)
@@ -49,6 +52,7 @@ export const GateCamera = forwardRef<GateCameraHandle, GateCameraProps>(function
   const onStatusRef = useRef(onStatusChange)
   const [status, setStatus] = useState<CameraStatus>('requesting')
   const [quality, setQuality] = useState<MeshQuality | null>(null)
+  const [liveness, setLiveness] = useState<LivenessState | null>(null)
 
   pausedRef.current = paused
   onStableRef.current = onStableCapture
@@ -90,12 +94,16 @@ export const GateCamera = forwardRef<GateCameraHandle, GateCameraProps>(function
       }
       if (!isMeshReady()) {
         stabilityRef.current.reset()
+        livenessRef.current.reset()
+        setLiveness(null)
         return
       }
       const landmarks = getLatestLandmarks()
       const faceCount = getLatestFaceCount()
       if (!landmarks || faceCount !== 1) {
         stabilityRef.current.reset()
+        livenessRef.current.reset()
+        setLiveness(null)
         return
       }
       const pose = poseFromLandmarks(landmarks)
@@ -110,6 +118,11 @@ export const GateCamera = forwardRef<GateCameraHandle, GateCameraProps>(function
       const stable = stabilityRef.current.push(sample)
       if (!stable) return
 
+      // Estabilidad lograda: exigir señales de vida antes de capturar.
+      const livenessState = livenessRef.current.push(landmarks, getLatestBlendshapes())
+      setLiveness(livenessState)
+      if (!livenessState.alive) return
+
       const video = videoRef.current
       const canvas = captureRef.current
       if (!video || !canvas) return
@@ -117,6 +130,8 @@ export const GateCamera = forwardRef<GateCameraHandle, GateCameraProps>(function
       busyRef.current = true
       cooldownUntilRef.current = performance.now() + STABILITY_COOLDOWN_MS
       stabilityRef.current.reset()
+      livenessRef.current.reset()
+      setLiveness(null)
 
       try {
         const imageDataUrl = captureJpegDataUrl(video, canvas)
@@ -199,7 +214,9 @@ export const GateCamera = forwardRef<GateCameraHandle, GateCameraProps>(function
       ? 'Solicitando acceso a la cámara...'
       : status === 'denied'
         ? 'No se pudo acceder a la cámara'
-        : quality?.message || 'Colócate frente a la cámara')
+        : liveness && !liveness.alive
+          ? liveness.reason
+          : quality?.message || 'Colócate frente a la cámara')
 
   const level = overlayLevel || (status === 'denied' || status === 'mesh-error' ? 'error' : quality?.level)
 

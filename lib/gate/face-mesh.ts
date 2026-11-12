@@ -8,7 +8,7 @@ import {
   GRANT_YAW_ABS,
   poseFromLandmarks as poseFromLandmarksUtil,
 } from './pose-utils'
-import type { LandmarkPoint, MeshQuality } from './types'
+import type { FaceBlendshapes, LandmarkPoint, MeshQuality } from './types'
 
 const MP_BASE = '/vendor/mediapipe'
 const MODEL_URL = `${MP_BASE}/face_landmarker.task`
@@ -16,21 +16,14 @@ const WASM_URL = `${MP_BASE}/wasm/`
 const BUNDLE_URL = `${MP_BASE}/vision_bundle.mjs`
 const LOAD_TIMEOUT_MS = 15000
 
-type ConnectorSet = unknown
-
-type DrawingUtilsInstance = {
-  drawConnectors: (
-    landmarks: LandmarkPoint[],
-    connectors: ConnectorSet,
-    style: { color: string; lineWidth: number },
-  ) => void
-}
-
 type FaceLandmarkerInstance = {
   detectForVideo: (
     video: HTMLVideoElement,
     timestamp: number,
-  ) => { faceLandmarks?: LandmarkPoint[][] }
+  ) => {
+    faceLandmarks?: LandmarkPoint[][]
+    faceBlendshapes?: FaceBlendshapes[]
+  }
   close: () => void
 }
 
@@ -40,28 +33,22 @@ type MediaPipeVisionModule = {
       vision: unknown,
       options: Record<string, unknown>,
     ) => Promise<FaceLandmarkerInstance>
-    FACE_LANDMARKS_TESSELATION: ConnectorSet
-    FACE_LANDMARKS_CONTOURS: ConnectorSet
-    FACE_LANDMARKS_RIGHT_EYE: ConnectorSet
-    FACE_LANDMARKS_LEFT_EYE: ConnectorSet
-    FACE_LANDMARKS_LIPS: ConnectorSet
   }
   FilesetResolver: {
     forVisionTasks: (wasmUrl: string) => Promise<unknown>
   }
-  DrawingUtils: new (ctx: CanvasRenderingContext2D) => DrawingUtilsInstance
 }
 
 let FaceLandmarker: MediaPipeVisionModule['FaceLandmarker'] | null = null
 let FilesetResolver: MediaPipeVisionModule['FilesetResolver'] | null = null
-let DrawingUtils: MediaPipeVisionModule['DrawingUtils'] | null = null
 let landmarker: FaceLandmarkerInstance | null = null
 let animationId = 0
 let lastTimestamp = 0
 let latestLandmarks: LandmarkPoint[] | null = null
+let latestBlendshapes: FaceBlendshapes | null = null
 let latestQuality: MeshQuality = {
   ready: false,
-  message: 'Cargando malla facial...',
+  message: 'Cargando detección facial...',
   level: 'loading',
   faceCount: 0,
   pose: null,
@@ -152,7 +139,7 @@ function evaluateQuality(landmarks: LandmarkPoint[] | null, faceCount = 1): Mesh
   return {
     ready: true,
     level: 'ok',
-    message: 'Malla lista. Rostro frontal detectado',
+    message: 'Rostro frontal detectado',
     faceCount,
     pose,
   }
@@ -164,7 +151,6 @@ async function loadMediaPipe() {
   const mod = await loader(url)
   FaceLandmarker = mod.FaceLandmarker
   FilesetResolver = mod.FilesetResolver
-  DrawingUtils = mod.DrawingUtils
 }
 
 async function createLandmarker(delegate: 'GPU' | 'CPU') {
@@ -182,7 +168,8 @@ async function createLandmarker(delegate: 'GPU' | 'CPU') {
     minFaceDetectionConfidence: 0.5,
     minFacePresenceConfidence: 0.5,
     minTrackingConfidence: 0.5,
-    outputFaceBlendshapes: false,
+    // Blendshapes para el liveness pasivo (detección de parpadeo).
+    outputFaceBlendshapes: true,
     outputFacialTransformationMatrixes: false,
   })
 }
@@ -197,42 +184,75 @@ function nextTimestamp() {
   return lastTimestamp
 }
 
-function drawMesh(
+/**
+ * Efecto escáner: línea luminosa que barre el video + óvalo tenue sobre el
+ * rostro. No dibuja la malla de landmarks; los colores indican el estado.
+ */
+function drawScanner(
   ctx: CanvasRenderingContext2D,
-  landmarks: LandmarkPoint[],
+  canvas: HTMLCanvasElement,
   quality: MeshQuality,
+  landmarks: LandmarkPoint[] | null,
 ) {
-  if (!DrawingUtils || !FaceLandmarker) return
-  const drawingUtils = new DrawingUtils(ctx)
-  const tessColor = quality.ready ? '#22d3ee55' : '#94a3b855'
-  const contourColor = quality.ready ? '#22c55e' : '#f59e0b'
-  drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_TESSELATION, {
-    color: tessColor,
-    lineWidth: 0.6,
-  })
-  drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_CONTOURS, {
-    color: contourColor,
-    lineWidth: 1.4,
-  })
-  drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_RIGHT_EYE, {
-    color: '#38bdf8',
-    lineWidth: 1.6,
-  })
-  drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_LEFT_EYE, {
-    color: '#38bdf8',
-    lineWidth: 1.6,
-  })
-  drawingUtils.drawConnectors(landmarks, FaceLandmarker.FACE_LANDMARKS_LIPS, {
-    color: '#fb7185',
-    lineWidth: 1.6,
-  })
+  const w = canvas.width
+  const h = canvas.height
+  if (!w || !h) return
+  ctx.clearRect(0, 0, w, h)
+
+  const hasFace = quality.faceCount === 1
+  const color = quality.ready
+    ? '34, 197, 94'
+    : quality.level === 'warn'
+      ? '245, 158, 11'
+      : '56, 189, 248'
+  const alpha = hasFace ? 0.85 : 0.3
+
+  // Óvalo tenue alrededor del rostro detectado.
+  if (landmarks && hasFace) {
+    let minX = 1
+    let minY = 1
+    let maxX = 0
+    let maxY = 0
+    for (const p of landmarks) {
+      if (p.x < minX) minX = p.x
+      if (p.y < minY) minY = p.y
+      if (p.x > maxX) maxX = p.x
+      if (p.y > maxY) maxY = p.y
+    }
+    const cx = ((minX + maxX) / 2) * w
+    const cy = ((minY + maxY) / 2) * h
+    const rx = ((maxX - minX) / 2) * w * 1.12
+    const ry = ((maxY - minY) / 2) * h * 1.08
+    ctx.beginPath()
+    ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2)
+    ctx.strokeStyle = `rgba(${color}, ${0.28 * alpha})`
+    ctx.lineWidth = 2
+    ctx.stroke()
+  }
+
+  // Línea que barre de arriba a abajo y de vuelta (ping-pong).
+  const now = performance.now()
+  const period = 1800
+  const t = (now % period) / period
+  const phase = t < 0.5 ? t * 2 : (1 - t) * 2
+  const y = h * (0.06 + 0.88 * phase)
+  const bandH = h * 0.14
+
+  const gradient = ctx.createLinearGradient(0, y - bandH, 0, y)
+  gradient.addColorStop(0, `rgba(${color}, 0)`)
+  gradient.addColorStop(1, `rgba(${color}, ${0.22 * alpha})`)
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, y - bandH, w, bandH)
+
+  ctx.fillStyle = `rgba(${color}, ${0.75 * alpha})`
+  ctx.fillRect(0, y - 1, w, 2)
 }
 
 function setFallback(onQuality: ((quality: MeshQuality) => void) | undefined, error: unknown) {
   console.error('No se pudo iniciar MediaPipe Face Landmarker', error)
   latestQuality = {
     ready: false,
-    message: 'No se pudo cargar la malla facial.',
+    message: 'No se pudo cargar la detección facial.',
     level: 'error',
     fallback: true,
     faceCount: 0,
@@ -253,9 +273,10 @@ export async function startFaceMesh({
   stopFaceMesh()
   silenceTfLiteInfoLogs()
   latestLandmarks = null
+  latestBlendshapes = null
   latestQuality = {
     ready: false,
-    message: 'Cargando malla facial...',
+    message: 'Cargando detección facial...',
     level: 'loading',
     faceCount: 0,
     pose: null,
@@ -299,9 +320,11 @@ export async function startFaceMesh({
       canvas.width = video.videoWidth
       canvas.height = video.videoHeight
     }
-    ctx.clearRect(0, 0, canvas.width, canvas.height)
 
-    let result: { faceLandmarks?: LandmarkPoint[][] }
+    let result: {
+      faceLandmarks?: LandmarkPoint[][]
+      faceBlendshapes?: FaceBlendshapes[]
+    }
     try {
       result = landmarker.detectForVideo(video, nextTimestamp())
     } catch (error) {
@@ -315,10 +338,13 @@ export async function startFaceMesh({
       const landmarks = result.faceLandmarks[0]
       latestQuality = evaluateQuality(landmarks, faceCount)
       latestLandmarks = landmarks.map((p) => ({ x: p.x, y: p.y, z: p.z || 0 }))
-      drawMesh(ctx, landmarks, latestQuality)
+      latestBlendshapes = result.faceBlendshapes?.[0] ?? null
+      drawScanner(ctx, canvas, latestQuality, latestLandmarks)
     } else {
       latestLandmarks = null
+      latestBlendshapes = null
       latestQuality = evaluateQuality(null, 0)
+      drawScanner(ctx, canvas, latestQuality, null)
     }
     onQuality?.(latestQuality)
     animationId = requestAnimationFrame(loop)
@@ -341,11 +367,16 @@ export function stopFaceMesh() {
     landmarker = null
   }
   latestLandmarks = null
+  latestBlendshapes = null
   restoreConsoleError?.()
 }
 
 export function getLatestLandmarks() {
   return latestLandmarks
+}
+
+export function getLatestBlendshapes() {
+  return latestBlendshapes
 }
 
 export function isMeshReady() {

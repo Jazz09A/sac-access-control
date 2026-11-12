@@ -12,6 +12,11 @@ export type FacePose = {
   roll: number
 }
 
+/** Categorías de expresión que devuelve MediaPipe con blendshapes activo. */
+export type FaceBlendshapes = {
+  categories: { categoryName: string; score: number }[]
+}
+
 export type FaceCenter = {
   x: number
   y: number

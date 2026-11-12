@@ -250,6 +250,11 @@ export const messages: Record<AppLocale, Record<string, string>> = {
     'live.rankingEmpty': 'Sin atenciones registradas hoy.',
     'live.since': 'desde las',
     'live.noArea': 'Sin área',
+
+    // Dashboard por pestañas (UI/UX: menos scroll, nada se pierde)
+    'dashboard.tabLive': 'En vivo',
+    'dashboard.tabOps': 'Operación',
+    'dashboard.tabActivity': 'Actividad',
     'areas.badge': 'Catálogo',
     'areas.title': 'Áreas',
     'areas.subtitle': 'Departamentos que ofrece la garita y que delimitan la cola de cada funcionario. Crea aquí las áreas; nada está fijado en el sistema.',
@@ -341,7 +346,7 @@ export const messages: Record<AppLocale, Record<string, string>> = {
     'gate.scan.body': 'Colócate frente a la cámara. La verificación se hace sola, sin botón.',
     'gate.scan.useDocument': 'Continuar con cédula',
     'gate.camera.failedTitle': 'Cámara no disponible',
-    'gate.camera.failedBody': 'No se pudo iniciar la cámara o la malla facial. Identifica a la persona con la cédula.',
+    'gate.camera.failedBody': 'No se pudo iniciar la cámara o la detección facial. Identifica a la persona con la cédula.',
     'gate.overlay.verifying': 'Verificando…',
     'gate.overlay.identified': 'Identidad confirmada',
     'gate.overlay.needDocument': 'No hay coincidencia. Ingresa la cédula.',
@@ -783,6 +788,11 @@ export const messages: Record<AppLocale, Record<string, string>> = {
     'live.rankingEmpty': 'No attentions recorded today.',
     'live.since': 'since',
     'live.noArea': 'No area',
+
+    // Dashboard tabs (UI/UX: less scrolling, nothing gets lost)
+    'dashboard.tabLive': 'Live',
+    'dashboard.tabOps': 'Operations',
+    'dashboard.tabActivity': 'Activity',
     'areas.badge': 'Catalog',
     'areas.title': 'Areas',
     'areas.subtitle': 'Departments offered at the gate that bound each officer queue. Create areas here; nothing is hardcoded.',
@@ -874,7 +884,7 @@ export const messages: Record<AppLocale, Record<string, string>> = {
     'gate.scan.body': 'Stand in front of the camera. Verification runs automatically, without a button.',
     'gate.scan.useDocument': 'Continue with ID number',
     'gate.camera.failedTitle': 'Camera unavailable',
-    'gate.camera.failedBody': 'The camera or face mesh could not start. Identify the person with the ID number.',
+    'gate.camera.failedBody': 'The camera or face detection could not start. Identify the person with the ID number.',
     'gate.overlay.verifying': 'Verifying…',
     'gate.overlay.identified': 'Identity confirmed',
     'gate.overlay.needDocument': 'No match. Enter the ID number.',
