@@ -23,6 +23,7 @@ import {
   type TransitionVisitRequest
 } from '@/services/visits'
 import {
+  BOARD_COLUMNS,
   BOARD_MOVE_ERROR,
   BOARD_STATUSES,
   MIN_REVERSAL_REASON,
@@ -97,7 +98,7 @@ export function KanbanBoard({ area: _area }: KanbanBoardProps) {
 
   const byStatus = useMemo(() => {
     const groups = new Map<VisitStatus, Visit[]>()
-    for (const status of BOARD_STATUSES) groups.set(status, [])
+    for (const status of BOARD_COLUMNS) groups.set(status, [])
     for (const visit of visits) {
       const bucket = groups.get(visit.status)
       if (bucket) bucket.push(visit)
@@ -238,8 +239,9 @@ export function KanbanBoard({ area: _area }: KanbanBoardProps) {
           {connected ? 'En vivo' : 'Sondeo'}
         </span>
       </div>
-      <div className="grid gap-3 overflow-x-auto pb-2 xl:grid-cols-6">
-        {BOARD_STATUSES.map((status) => (
+      {/* Panel en 4 columnas: En espera / En atención / Atendido / Finalizado. */}
+      <div className="grid gap-3 pb-2 md:grid-cols-4">
+        {BOARD_COLUMNS.map((status) => (
           <BoardColumn
             key={status}
             status={status}
@@ -294,7 +296,7 @@ function BoardColumn({
   return (
     <Card
       ref={setNodeRef}
-      className={`flex min-h-[420px] flex-col bg-white/[0.03] py-3 ${
+      className={`flex min-h-[240px] flex-col bg-white/[0.03] py-2.5 ${
         isOver ? 'ring-2 ring-primary/50' : ''
       } ${collapsed ? 'opacity-80' : ''}`}
     >

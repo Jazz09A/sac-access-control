@@ -16,6 +16,17 @@ export const BOARD_STATUSES: VisitStatus[] = [
   VisitStatus.FINISHED
 ]
 
+/**
+ * Columnas visibles en el tablero (panel 2x2). Incompleto y Remitido no
+ * tienen columna: solo se alcanzan desde el cierre de la taquilla.
+ */
+export const BOARD_COLUMNS: VisitStatus[] = [
+  VisitStatus.WAITING,
+  VisitStatus.IN_SERVICE,
+  VisitStatus.ATTENDED,
+  VisitStatus.FINISHED
+]
+
 export const STATUS_LABELS: Record<string, string> = {
   espera: 'En espera',
   en_atencion: 'En atención',
