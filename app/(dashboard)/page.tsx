@@ -11,6 +11,7 @@ import { DayPipeline } from '@/components/dashboard/day-pipeline'
 import { useLocale } from '@/components/providers/locale-provider'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { VisitStatus, type Visit } from '@/types'
 import {
   getDashboardAdvanced,
@@ -124,17 +125,6 @@ export default function DashboardPage() {
 
       <StationShortcuts />
 
-      <DayPipeline
-        metrics={metrics}
-        incompleteCount={incompleteCount}
-        isLoading={isLoading && !metrics}
-        error={metricsError}
-        incompleteError={visitsError ? t('dashboard.pipelineIncompleteError') : null}
-        onRetry={() => void loadDashboard()}
-      />
-
-      <LiveOverview />
-
       {dashboardError && !dashboardData ? (
         <div className="flex flex-col gap-3 rounded-xl border border-destructive/25 bg-destructive/10 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-foreground">{dashboardError}</p>
@@ -144,81 +134,115 @@ export default function DashboardPage() {
         </div>
       ) : null}
 
-      {metrics || !metricsError ? (
-        <OperationsMetrics
-          metrics={metrics}
-          isLoading={isLoading && !metrics}
-        />
-      ) : null}
+      {/*
+        Dashboard por pestañas: cada vista cabe en una pantalla y nada se
+        pierde por el scroll. Los datos se cargan una vez arriba y se
+        refrescan en vivo con el WebSocket.
+      */}
+      <Tabs defaultValue="live" className="gap-3">
+        <TabsList>
+          <TabsTrigger value="live">{t('dashboard.tabLive')}</TabsTrigger>
+          <TabsTrigger value="ops">{t('dashboard.tabOps')}</TabsTrigger>
+          <TabsTrigger value="activity">{t('dashboard.tabActivity')}</TabsTrigger>
+        </TabsList>
 
-      <div className="grid gap-4 xl:grid-cols-2">
-        <RifTrace />
-        <OfficerPerformance
-          visits={todayVisits}
-          isLoading={isLoading && todayVisits.length === 0 && !visitsError}
-          error={visitsError}
-          onRetry={() => void loadDashboard()}
-        />
-      </div>
+        {/* En vivo: colas por área, quién atiende qué y ranking */}
+        <TabsContent value="live" className="flex flex-col gap-4">
+          <LiveOverview />
+        </TabsContent>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(320px,0.95fr)]">
-        <section className="rounded-sheet bg-surface-flat p-3" aria-labelledby="dashboard-trace-title">
-          <div className="flex items-baseline justify-between gap-3 px-1.5 pb-3">
-            <div>
-              <p className="text-label text-foreground">{t('dashboard.traceLabel')}</p>
-              <h2 id="dashboard-trace-title" className="mt-1 text-title text-foreground">
-                {t('dashboard.traceTitle')}
-              </h2>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {isLoading
-                ? t('dashboard.recordsCount').replace('{n}', '-')
-                : t('dashboard.recordsCount').replace('{n}', String(recentVisits.length))}
-            </p>
+        {/* Operación: pipeline del día, tiempos y desempeño por funcionario */}
+        <TabsContent value="ops" className="flex flex-col gap-4">
+          <DayPipeline
+            metrics={metrics}
+            incompleteCount={incompleteCount}
+            isLoading={isLoading && !metrics}
+            error={metricsError}
+            incompleteError={visitsError ? t('dashboard.pipelineIncompleteError') : null}
+            onRetry={() => void loadDashboard()}
+          />
+          <div className="grid gap-4 xl:grid-cols-2">
+            {metrics || !metricsError ? (
+              <OperationsMetrics metrics={metrics} isLoading={isLoading && !metrics} />
+            ) : null}
+            <OfficerPerformance
+              visits={todayVisits}
+              isLoading={isLoading && todayVisits.length === 0 && !visitsError}
+              error={visitsError}
+              onRetry={() => void loadDashboard()}
+            />
           </div>
-          {isLoading ? (
-            <ul className="space-y-1.5" aria-busy="true">
-              {[...Array(4)].map((_, i) => (
-                <li key={i} className="rounded-xl bg-surface-raised px-3.5 py-3">
-                  <Skeleton className="h-4 w-2/3 rounded-md" />
-                  <Skeleton className="mt-2 h-3 w-1/2 rounded-md" />
-                </li>
-              ))}
-            </ul>
-          ) : recentVisits.length === 0 ? (
-            <p className="rounded-xl bg-surface-raised px-4 py-4 text-sm text-muted-foreground">
-              {t('dashboard.recentEmpty')}
-            </p>
-          ) : (
-            <ul className="space-y-1.5">
-              {recentVisits.slice(0, 4).map((visit) => (
-                <li
-                  key={visit.id}
-                  className="flex items-center justify-between gap-3 rounded-xl bg-surface-raised px-3.5 py-2.5"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate text-sm font-medium text-foreground">
-                      {visit.contributor_name}
-                    </p>
-                    <p className="truncate text-xs text-muted-foreground">
-                      {visit.reason || '-'}
-                      {' · '}
-                      {visit.department || '-'}
-                      {' · '}
-                      {visit.fiscal_name || visit.received_by || '-'}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-xs text-muted-foreground">
-                    {statusLabel(visit.status)}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        </TabsContent>
 
-        <RecentVisits visits={recentVisits} isLoading={isLoading} />
-      </div>
+        {/* Actividad: trazabilidad del día, recientes y consulta por RIF */}
+        <TabsContent value="activity" className="flex flex-col gap-4">
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(320px,0.95fr)]">
+            <div className="flex flex-col gap-4">
+              <section
+                className="rounded-sheet bg-surface-flat p-3"
+                aria-labelledby="dashboard-trace-title"
+              >
+                <div className="flex items-baseline justify-between gap-3 px-1.5 pb-3">
+                  <div>
+                    <p className="text-label text-foreground">{t('dashboard.traceLabel')}</p>
+                    <h2 id="dashboard-trace-title" className="mt-1 text-title text-foreground">
+                      {t('dashboard.traceTitle')}
+                    </h2>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {isLoading
+                      ? t('dashboard.recordsCount').replace('{n}', '-')
+                      : t('dashboard.recordsCount').replace('{n}', String(recentVisits.length))}
+                  </p>
+                </div>
+                {isLoading ? (
+                  <ul className="space-y-1.5" aria-busy="true">
+                    {[...Array(4)].map((_, i) => (
+                      <li key={i} className="rounded-xl bg-surface-raised px-3.5 py-3">
+                        <Skeleton className="h-4 w-2/3 rounded-md" />
+                        <Skeleton className="mt-2 h-3 w-1/2 rounded-md" />
+                      </li>
+                    ))}
+                  </ul>
+                ) : recentVisits.length === 0 ? (
+                  <p className="rounded-xl bg-surface-raised px-4 py-4 text-sm text-muted-foreground">
+                    {t('dashboard.recentEmpty')}
+                  </p>
+                ) : (
+                  <ul className="space-y-1.5">
+                    {recentVisits.slice(0, 4).map((visit) => (
+                      <li
+                        key={visit.id}
+                        className="flex items-center justify-between gap-3 rounded-xl bg-surface-raised px-3.5 py-2.5"
+                      >
+                        <div className="min-w-0">
+                          <p className="truncate text-sm font-medium text-foreground">
+                            {visit.contributor_name}
+                          </p>
+                          <p className="truncate text-xs text-muted-foreground">
+                            {visit.reason || '-'}
+                            {' · '}
+                            {visit.department || '-'}
+                            {' · '}
+                            {visit.fiscal_name || visit.received_by || '-'}
+                          </p>
+                        </div>
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                          {statusLabel(visit.status)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
+
+              <RifTrace />
+            </div>
+
+            <RecentVisits visits={recentVisits} isLoading={isLoading} />
+          </div>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

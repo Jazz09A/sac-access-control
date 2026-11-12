@@ -18,6 +18,7 @@ import { useLocale } from '@/components/providers/locale-provider'
 import { formatDuration, formatTime, getVenezuelaDate } from '@/utils/formatters'
 import { toast } from 'sonner'
 import { Download, RefreshCw } from 'lucide-react'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 type RankingItem = {
   fiscalId: string
@@ -460,6 +461,19 @@ export default function FiscalsPage() {
         </CardContent>
       </Card>
 
+      {/*
+        Contenido en pestañas: el resumen y los filtros quedan siempre
+        visibles; ranking, contribuyentes y detalle comparten la pantalla
+        en lugar de apilarse (menos scroll, nada se pierde).
+      */}
+      <Tabs defaultValue="ranking" className="gap-3">
+        <TabsList>
+          <TabsTrigger value="ranking">{t('fiscals.ranking.title')}</TabsTrigger>
+          <TabsTrigger value="contributors">{t('fiscals.contributors.title')}</TabsTrigger>
+          <TabsTrigger value="detail">{t('fiscals.table.title')}</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="ranking" className="flex flex-col gap-4">
       <Card className="py-4">
         <CardHeader className="pb-0">
           <CardTitle className="text-lg">{t('fiscals.ranking.title')}</CardTitle>
@@ -501,7 +515,9 @@ export default function FiscalsPage() {
           )}
         </CardContent>
       </Card>
+        </TabsContent>
 
+        <TabsContent value="contributors" className="flex flex-col gap-4">
       <Card className="py-4">
         <CardHeader className="pb-0">
           <CardTitle className="text-lg">{t('fiscals.contributors.title')}</CardTitle>
@@ -544,7 +560,9 @@ export default function FiscalsPage() {
           )}
         </CardContent>
       </Card>
+        </TabsContent>
 
+        <TabsContent value="detail" className="flex flex-col gap-4">
       <Card className="py-4">
         <CardHeader className="pb-0">
           <CardTitle className="text-lg">{t('fiscals.table.title')}</CardTitle>
@@ -604,6 +622,8 @@ export default function FiscalsPage() {
           )}
         </CardContent>
       </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   )
 }

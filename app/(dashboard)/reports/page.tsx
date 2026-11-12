@@ -264,7 +264,8 @@ export default function ReportsPage() {
         </div>
       </div>
 
-      <Card className="py-4">
+      {/* Toolbar pegajoso: pestañas y fechas siempre a la vista al scrollear la tabla */}
+      <Card className="sticky top-2 z-20 py-4 shadow-card">
         <CardContent className="flex flex-col gap-3 pt-4 md:flex-row md:items-end">
           <div className="flex flex-wrap gap-2">
             {tabs.map((item) => (
