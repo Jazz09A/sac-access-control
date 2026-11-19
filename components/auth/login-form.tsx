@@ -7,20 +7,20 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-export function LoginForm() {
-  // Log inicial del componente
-  if (typeof window !== 'undefined') {
-        // console.log('[LoginForm] Componente montado')
-        // console.log('[LoginForm] URL actual:', window.location.href)
-        // console.log('[LoginForm] Cookies:', document.cookie)
-  }
+type LoginFormProps = {
+  initialError?: string | null
+}
 
+export function LoginForm({ initialError = null }: LoginFormProps) {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(initialError)
   const [loading, setLoading] = useState(false)
 
-  // Clear credentials from URL immediately on mount (security)
+  // Defensa en profundidad: si alguien llega con credenciales en la URL
+  // (enlace antiguo, submit nativo de una versión previa), se limpian del
+  // historial. El arreglo de raíz es method="post" en el formulario y el
+  // rechazo de credenciales en query string en el servidor.
   useEffect(() => {
     if (typeof window === 'undefined') return
     const url = new URL(window.location.href)
@@ -29,8 +29,6 @@ export function LoginForm() {
       url.searchParams.delete('username')
       url.searchParams.delete('password')
       window.history.replaceState({}, '', url.toString())
-      // Show error since credentials were exposed in URL
-      setError('Error de seguridad: las credenciales no deben enviarse por URL. Por favor intente de nuevo.')
     }
   }, [])
 
@@ -108,12 +106,23 @@ export function LoginForm() {
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <form onSubmit={onSubmit} className="space-y-5" noValidate>
+        {/*
+          `method="post"` + `action` son obligatorios: si el JavaScript no
+          hidrata, el submit nativo debe viajar en el cuerpo. Sin ellos el
+          navegador usa GET y la contraseña termina en la URL (historial,
+          logs del proxy, Referer). El flujo con JS sigue usando onSubmit.
+        */}
+        <form
+          method="post"
+          action="/api/auth/login"
+          onSubmit={onSubmit}
+          className="space-y-5"
+          noValidate
+        >
           <noscript>
-            <div className="rounded-lg bg-destructive/10 border border-destructive/30 p-3 text-sm text-destructive text-center">
-              <strong>Error:</strong> JavaScript es requerido para iniciar sesión de forma segura.
-              Sin JavaScript, las credenciales podrían exponerse en la URL.
-              Por favor habilite JavaScript o contacte al administrador.
+            <div className="rounded-lg border border-border bg-muted px-3 py-2 text-center text-sm text-muted-foreground">
+              JavaScript está deshabilitado. Puede iniciar sesión igualmente: el
+              formulario envía las credenciales en el cuerpo del POST, nunca en la URL.
             </div>
           </noscript>
           <div className="space-y-2">

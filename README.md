@@ -89,6 +89,8 @@ Sidebar: Dashboard `/`, Garita `/gate`, Escaneo `/gate/scan`, Taquilla `/desk`, 
 ## Auth
 
 - Cookie httpOnly `sac_token` (login BFF `POST /api/auth/login`).
+- Las credenciales viajan **solo en el cuerpo** del POST. El formulario declara `method="post"` y `action="/api/auth/login"` para que un submit sin JavaScript tampoco las ponga en la URL. El middleware elimina `password`, `access_token` y `refresh_token` de cualquier query string (y `username` en `/login`), y el BFF responde 400 si llegan por URL.
+- `/login` y `/api/auth/*` se sirven con `Cache-Control: no-store`; todas las respuestas llevan `Referrer-Policy: no-referrer`.
 - BFF `GET /api/auth/session` entrega `{ access_token }` al JS para el header Bearer hacia la API (`lib/api/auth-token.ts`).
 - BFF `GET /api/auth/me` incluye `id` (UUID) del usuario autenticado.
 - `middleware.ts` exige cookie. En producción **verifica** la firma JWT con `AUTH_JWT_SECRET`; en desarrollo solo exige la presencia de la cookie.

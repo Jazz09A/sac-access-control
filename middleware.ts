@@ -12,6 +12,23 @@ export async function middleware(request: NextRequest) {
     throw new Error('AUTH_JWT_SECRET es obligatorio en producción')
   }
 
+  // Credenciales o tokens en la query string: se eliminan antes de renderizar
+  // cualquier página. En /login también se descarta `username`, porque ahí
+  // forma parte del par de credenciales. No se procesan ni se reflejan.
+  const sensitiveQueryKeys = new Set(['password', 'access_token', 'refresh_token'])
+  if (pathname === '/login') sensitiveQueryKeys.add('username')
+  if ([...sensitiveQueryKeys].some((key) => request.nextUrl.searchParams.has(key))) {
+    const cleanUrl = request.nextUrl.clone()
+    for (const key of sensitiveQueryKeys) cleanUrl.searchParams.delete(key)
+    // En /login se conserva un aviso genérico; nunca el valor recibido.
+    if (pathname === '/login') cleanUrl.searchParams.set('error', 'credentials')
+    const target = `${cleanUrl.pathname}${cleanUrl.search}`
+    const response = NextResponse.redirect(new URL(target, request.url), 307)
+    response.headers.set('Cache-Control', 'no-store, max-age=0')
+    response.headers.set('Referrer-Policy', 'no-referrer')
+    return response
+  }
+
   const shouldVerifyJwt = process.env.NODE_ENV === 'production'
 
   // Logs de debugging

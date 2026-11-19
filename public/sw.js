@@ -12,8 +12,12 @@
  * - Las paginas usan red primero y caen a cache si la red falla.
  */
 
-const CACHE_NAME = 'sac-shell-v1'
+// v2: invalida caches v1 que pudieron guardar URLs de /login con credenciales.
+const CACHE_NAME = 'sac-shell-v2'
 const OFFLINE_URL = '/gate/scan'
+
+// Nunca cachear peticiones que puedan contener credenciales o tokens.
+const SENSITIVE_QUERY_KEYS = ['username', 'password', 'access_token', 'refresh_token']
 
 const PRECACHE_URLS = ['/gate/scan', '/icon.svg']
 
@@ -60,6 +64,11 @@ self.addEventListener('fetch', (event) => {
 
   // La API nunca se cachea.
   if (url.pathname.startsWith('/api/')) return
+
+  // El login tampoco: una URL antigua con ?password=... no debe persistir en
+  // Cache Storage. Tampoco se cachea ninguna URL con claves sensibles.
+  if (url.pathname === '/login') return
+  if (SENSITIVE_QUERY_KEYS.some((key) => url.searchParams.has(key))) return
 
   if (isStaticAsset(url)) {
     event.respondWith(
