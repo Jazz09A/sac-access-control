@@ -25,6 +25,11 @@ export function visitWaitSeconds(visit: Visit, nowMs: number): number {
     return Math.max(0, Math.floor(visit.wait_seconds))
   }
 
+  const queueEntered = visit.queue_entered_at ? Date.parse(visit.queue_entered_at) : Number.NaN
+  if (!Number.isNaN(queueEntered)) {
+    return Math.max(0, Math.floor((nowMs - queueEntered) / 1000))
+  }
+
   const created = visit.created_at ? Date.parse(visit.created_at) : Number.NaN
   if (!Number.isNaN(created)) {
     return Math.max(0, Math.floor((nowMs - created) / 1000))
@@ -52,8 +57,8 @@ export function attentionElapsedSeconds(visit: Visit, nowMs: number, fallbackSta
 
 export function sortQueueFifo(queue: Visit[]): Visit[] {
   return [...queue].sort((left, right) => {
-    const leftAt = Date.parse(left.created_at || `${left.entry_date}T${left.entry_time}`)
-    const rightAt = Date.parse(right.created_at || `${right.entry_date}T${right.entry_time}`)
+    const leftAt = Date.parse(left.queue_entered_at || left.created_at || `${left.entry_date}T${left.entry_time}`)
+    const rightAt = Date.parse(right.queue_entered_at || right.created_at || `${right.entry_date}T${right.entry_time}`)
     const leftSafe = Number.isNaN(leftAt) ? Number.POSITIVE_INFINITY : leftAt
     const rightSafe = Number.isNaN(rightAt) ? Number.POSITIVE_INFINITY : rightAt
     return leftSafe - rightSafe

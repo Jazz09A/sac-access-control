@@ -9,13 +9,19 @@
 import { apiRequest } from '@/lib/api/client'
 import { getVenezuelaDate } from '@/utils/formatters'
 
-/** Agregado de un área en el rango consultado. */
+/** Agregado de un área en el rango consultado (base: pasaje/tramo). */
 export interface AreaReportItem {
   department: string
   total: number
+  /** Personas distintas que pasaron por el área. */
+  visitas: number
+  /** Tramos atendidos en el área (una persona derivada cuenta en cada área). */
+  atenciones: number
   esperas: number
+  esperando: number
   en_atencion: number
   cerradas: number
+  derivadas: number
   finalizadas: number
   avg_wait_seconds: number | null
   avg_attention_seconds: number | null
@@ -65,6 +71,27 @@ export interface ReversalReportResponse {
   date_to: string
   total: number
   items: ReversalReportItem[]
+}
+
+/** Una derivación entre áreas: origen, destino, motivo y funcionario. */
+export interface DerivationReportItem {
+  handoff_id: number
+  visit_id: string
+  ticket_no: string | null
+  contributor_name: string | null
+  from_area_name: string
+  to_area_name: string
+  reason: string
+  actor_person_id: string
+  actor_name: string | null
+  created_at: string | null
+}
+
+export interface DerivationReportResponse {
+  date_from: string
+  date_to: string
+  total: number
+  items: DerivationReportItem[]
 }
 
 /** Fila de la vista en vivo 'quién atiende qué' (solo nombres). */
@@ -121,6 +148,13 @@ export async function getReversalsReport(range: ReportRange = {}): Promise<Rever
   const effective = range.fecha_desde || range.fecha_hasta ? range : todayRange()
   const qs = rangeParams(effective).toString()
   return apiRequest<ReversalReportResponse>(`/api/v1/visits/reports/reversals${qs ? `?${qs}` : ''}`)
+}
+
+/** Reporte de derivaciones entre áreas en el rango seleccionado. */
+export async function getDerivationsReport(range: ReportRange = {}): Promise<DerivationReportResponse> {
+  const effective = range.fecha_desde || range.fecha_hasta ? range : todayRange()
+  const qs = rangeParams(effective).toString()
+  return apiRequest<DerivationReportResponse>(`/api/v1/visits/reports/derivations${qs ? `?${qs}` : ''}`)
 }
 
 /**

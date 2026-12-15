@@ -5,7 +5,9 @@ import { Info, ShieldCheck } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { KanbanBoard } from '@/components/desk/kanban-board'
+import { TurnControls } from '@/components/desk/turn-controls'
 import { getSessionUser } from '@/lib/api/me'
+import { useDevRolePreview } from '@/components/providers/dev-role-preview-provider'
 
 /**
  * Taquilla (F3): tablero Kanban con drag & drop.
@@ -17,6 +19,10 @@ import { getSessionUser } from '@/lib/api/me'
 export function DeskStation() {
   const [department, setDepartment] = useState<string | null>(null)
   const [sessionReady, setSessionReady] = useState(false)
+  const { previewArea } = useDevRolePreview()
+
+  // En dev, el área del panel DEV override la adscripción real de la sesión
+  const effectiveDepartment = previewArea ?? department
 
   useEffect(() => {
     let cancelled = false
@@ -58,14 +64,14 @@ export function DeskStation() {
               Departamento
             </Label>
             <CardTitle className="text-lg font-medium">
-              {department ?? (sessionReady ? 'Sin área adscrita' : '—')}
+              {effectiveDepartment ?? (sessionReady ? 'Sin área adscrita' : '—')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 pt-4">
             <p className="text-xs text-muted-foreground">
               Lo asigna el administrador; no es editable aquí
             </p>
-            {!department && sessionReady && (
+            {!effectiveDepartment && sessionReady && (
               <p className="flex items-start gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 p-3 text-xs text-amber-200">
                 <Info className="mt-0.5 size-4 shrink-0" />
                 Sin área adscrita verás las visitas de todas las áreas. Pide al administrador que te
@@ -76,7 +82,9 @@ export function DeskStation() {
         </Card>
       </div>
 
-      <KanbanBoard area={department} />
+      <TurnControls />
+
+      <KanbanBoard area={effectiveDepartment} />
     </div>
   )
 }

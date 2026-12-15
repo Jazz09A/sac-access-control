@@ -42,6 +42,17 @@
   --sac-danger: #cf3d3d;
   --sac-success: #2f7d5b;
 
+  /* Acentos secundarios (teal / violeta / ámbar) sobre la base azul */
+  --sac-teal: #0f9b8e;
+  --sac-teal-ink: #0b6e64;
+  --sac-teal-soft: #d7f2ec;
+  --sac-violet: #7c5fc9;
+  --sac-violet-ink: #5f47a3;
+  --sac-violet-soft: #ece6fa;
+  --sac-amber: #dd8a12;
+  --sac-amber-ink: #9c6106;
+  --sac-amber-soft: #fbeed7;
+
   /* Blue surface grid (reference map) */
   --sac-surface-grid:
     linear-gradient(90deg, rgb(255 255 255 / 0.55) 2px, transparent 2px) 0 0 / 56px 56px,
@@ -58,10 +69,11 @@
   --sac-glass: rgb(255 255 255 / 0.82);
   --sac-glass-blur: 14px;
 
-  /* App backdrop */
+  /* App backdrop — azul + radiales teal/violeta sutiles */
   --sac-app-bg:
     radial-gradient(1100px 620px at 12% -12%, rgb(91 147 232 / 0.14), transparent 62%),
-    radial-gradient(900px 520px at 100% 0%, rgb(47 95 179 / 0.1), transparent 58%),
+    radial-gradient(900px 520px at 100% 0%, rgb(15 155 142 / 0.08), transparent 58%),
+    radial-gradient(720px 480px at 92% 100%, rgb(124 95 201 / 0.08), transparent 60%),
     linear-gradient(180deg, #f4f7fb, #e8eef6);
 }
 
@@ -91,10 +103,21 @@
   --sac-danger: #f87171;
   --sac-success: #4ade80;
 
+  /* Acentos secundarios en oscuro: versiones luminosas sobre navy */
+  --sac-teal: #2dd4bf;
+  --sac-teal-ink: #5eead4;
+  --sac-teal-soft: #0e3b36;
+  --sac-violet: #a78bfa;
+  --sac-violet-ink: #c4b5fd;
+  --sac-violet-soft: #2b1e4e;
+  --sac-amber: #fbbf24;
+  --sac-amber-ink: #fcd34d;
+  --sac-amber-soft: #3a2b06;
+
   --sac-surface-grid:
     linear-gradient(90deg, rgb(255 255 255 / 0.06) 2px, transparent 2px) 0 0 / 56px 56px,
     linear-gradient(rgb(255 255 255 / 0.06) 2px, transparent 2px) 0 0 / 56px 56px,
-    linear-gradient(160deg, #0b2747, #061a3a);
+    linear-gradient(160deg, #0b2a47, #06203a);
 
   --sac-shadow-soft: 0 4px 10px rgb(3 19 48 / 0.55);
   --sac-shadow-float: 0 2px 8px rgb(0 0 0 / 0.4);
@@ -105,7 +128,8 @@
 
   --sac-app-bg:
     radial-gradient(1100px 620px at 10% -14%, rgb(91 147 232 / 0.2), transparent 62%),
-    radial-gradient(900px 520px at 100% 0%, rgb(15 47 90 / 0.85), transparent 58%),
+    radial-gradient(900px 520px at 100% 0%, rgb(45 212 191 / 0.09), transparent 58%),
+    radial-gradient(760px 520px at 92% 100%, rgb(167 139 250 / 0.1), transparent 60%),
     linear-gradient(180deg, #061a3a, #031330);
 }
 
@@ -133,12 +157,12 @@
   --ring: var(--sac-brand);
   --focus-purple: var(--sac-brand);
 
-  /* charts */
+  /* charts — azul, teal, violeta, ámbar y pizarra */
   --chart-1: #2f5fb3;
-  --chart-2: #5b93e8;
-  --chart-3: #8fb6f2;
-  --chart-4: #7d8aa5;
-  --chart-5: #b3c9ea;
+  --chart-2: #0f9b8e;
+  --chart-3: #7c5fc9;
+  --chart-4: #dd8a12;
+  --chart-5: #7d8aa5;
 
   /* sidebar */
   --sidebar: var(--sac-surface-sidebar);
@@ -163,6 +187,12 @@
   --navy: var(--sac-navy);
   --tag: var(--sac-brand-soft);
   --tag-foreground: var(--sac-brand-strong);
+  --tag-teal: var(--sac-teal-soft);
+  --tag-teal-foreground: var(--sac-teal-ink);
+  --tag-violet: var(--sac-violet-soft);
+  --tag-violet-foreground: var(--sac-violet-ink);
+  --tag-amber: var(--sac-amber-soft);
+  --tag-amber-foreground: var(--sac-amber-ink);
 
   /* glass + shadows */
   --glass: var(--sac-glass);
@@ -199,9 +229,9 @@
   --focus-purple: #8fb6f2;
 
   --chart-1: #8fb6f2;
-  --chart-2: #5b93e8;
-  --chart-3: #2f5fb3;
-  --chart-4: #a9c8f6;
+  --chart-2: #2dd4bf;
+  --chart-3: #a78bfa;
+  --chart-4: #fbbf24;
   --chart-5: #7d8aa5;
 
   --sidebar-primary: #8fb6f2;
@@ -215,6 +245,8 @@
   --brand-strong: var(--sac-brand-strong);
   --tag: var(--sac-brand-soft);
   --tag-foreground: #a9c8f6;
+  /* Los acentos teal/violeta/ámbar resuelven solos: alias var(--sac-*) que
+     ya cambia con .dark; no hace falta redefinirlos aquí. */
 }
 
 /* ---------- 3. COMPONENT knobs ---------- */
@@ -282,6 +314,15 @@
   --color-navy: var(--navy);
   --color-tag: var(--tag);
   --color-tag-foreground: var(--tag-foreground);
+  --color-accent-teal: var(--sac-teal);
+  --color-accent-violet: var(--sac-violet);
+  --color-accent-amber: var(--sac-amber);
+  --color-tag-teal: var(--tag-teal);
+  --color-tag-teal-foreground: var(--tag-teal-foreground);
+  --color-tag-violet: var(--tag-violet);
+  --color-tag-violet-foreground: var(--tag-violet-foreground);
+  --color-tag-amber: var(--tag-amber);
+  --color-tag-amber-foreground: var(--tag-amber-foreground);
 
   /* backgrounds / surfaces */
   --background-image-blue-grid: var(--surface-grid);

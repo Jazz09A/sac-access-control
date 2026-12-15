@@ -6,7 +6,16 @@ import { ApiError, apiRequest } from '@/lib/api/client'
 import { getAccessToken } from '@/lib/api/auth-token'
 import { DEFAULT_LOCAL_BACKEND_URL } from '@/utils/constants'
 import { getVenezuelaDate } from '@/utils/formatters'
-import { Visit, VisitDetail, VisitHistory, SearchFilters, VisitStatus, type VisitCloseStatus } from '@/types'
+import {
+  Visit,
+  VisitDetail,
+  VisitHistory,
+  SearchFilters,
+  VisitStatus,
+  type VisitCloseStatus,
+  VisitPassage,
+  VisitHandoff,
+} from '@/types'
 
 export interface VisitsListResponse {
   data: Visit[]
@@ -110,7 +119,6 @@ export interface UpdateVisitRequest {
   reason?: string
   observations?: string
   received_by?: string
-  department?: string
   file_number?: string
   entry_date?: string
   entry_time?: string
@@ -439,10 +447,32 @@ export interface VisitActionRecord {
   created_at: string | null
 }
 
+export interface DeriveVisitRequest {
+  to_department: string
+  reason: string
+  expected_status?: string
+}
+
+/**
+ * Deriva una visita en atención a otra área.
+ * La visita pasa a estado `espera` en la cola del área de destino.
+ */
+export async function deriveVisit(
+  visitId: string,
+  data: DeriveVisitRequest
+): Promise<Visit> {
+  return apiRequest<Visit>(`/api/v1/visits/${visitId}/derive`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  })
+}
+
 export interface VisitAudit {
   visit_id: string
   transitions: VisitTransitionRecord[]
   actions: VisitActionRecord[]
+  passages?: VisitPassage[]
+  handoffs?: VisitHandoff[]
 }
 
 /** Historia completa: transiciones (con reversiones y razones) + bitácora. */

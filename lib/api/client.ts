@@ -4,12 +4,15 @@ import { DEFAULT_LOCAL_BACKEND_URL } from '@/utils/constants'
 export class ApiError extends Error {
   status: number
   detail?: string
+  /** `detail` crudo del cuerpo de error (puede ser objeto, p. ej. código de error). */
+  detailPayload?: unknown
 
-  constructor(message: string, status: number, detail?: string) {
+  constructor(message: string, status: number, detail?: string, detailPayload?: unknown) {
     super(message)
     this.name = 'ApiError'
     this.status = status
     this.detail = detail
+    this.detailPayload = detailPayload
   }
 }
 
@@ -63,15 +66,21 @@ export async function apiRequest<T>(
 
   if (!response.ok) {
     let detail: string | undefined
+    let errorDetail: unknown
 
     try {
       const payload = await response.json()
+      errorDetail = payload?.detail
       detail =
-        typeof payload?.detail === 'string'
-          ? payload.detail
+        typeof errorDetail === 'string'
+          ? errorDetail
           : typeof payload?.message === 'string'
             ? payload.message
-            : undefined
+            : typeof errorDetail === 'object' &&
+                errorDetail !== null &&
+                typeof (errorDetail as { message?: unknown }).message === 'string'
+              ? (errorDetail as { message: string }).message
+              : undefined
     } catch {
       detail = undefined
     }
@@ -79,7 +88,8 @@ export async function apiRequest<T>(
     throw new ApiError(
       detail || `La solicitud a la API falló con código ${response.status}.`,
       response.status,
-      detail
+      detail,
+      errorDetail
     )
   }
 

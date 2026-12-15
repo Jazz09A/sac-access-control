@@ -1,43 +1,55 @@
 'use client'
 
+import { useCallback, useEffect, useState } from 'react'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLocale } from '@/components/providers/locale-provider'
-import { Visit, VisitStatus } from '@/types'
-
-interface OfficerRow {
-  name: string
-  count: number
-}
-
-function groupAttentions(visits: Visit[], unassignedLabel: string): OfficerRow[] {
-  const counts = new Map<string, number>()
-
-  for (const visit of visits) {
-    if (visit.status === VisitStatus.WAITING) continue
-    const name = (visit.fiscal_name || visit.received_by || '').trim() || unassignedLabel
-    counts.set(name, (counts.get(name) ?? 0) + 1)
-  }
-
-  return [...counts.entries()]
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count)
-}
+import { useVisitLiveRefresh } from '@/hooks/use-visit-live'
+import { getOfficersReport, type OfficerReportItem } from '@/services/reports'
+import { Visit } from '@/types'
 
 interface OfficerPerformanceProps {
-  visits: Visit[]
-  isLoading: boolean
+  visits?: Visit[]
+  isLoading?: boolean
   error?: string | null
   onRetry?: () => void
 }
 
 /**
- * Panel plano (`.panel.plain`) con items elevados (`.item`) — referencia SeguroMapaMock.
+ * Desempeño por funcionario: basado en pasajes atendidos por el funcionario
+ * (getOfficersReport), no en fiscal_name o received_by.
  */
-export function OfficerPerformance({ visits, isLoading, error, onRetry }: OfficerPerformanceProps) {
+export function OfficerPerformance({
+  isLoading: externalLoading,
+  error: externalError,
+  onRetry,
+}: OfficerPerformanceProps) {
   const { t } = useLocale()
-  const rows = groupAttentions(visits, t('dashboard.officerUnassigned'))
+  const [officers, setOfficers] = useState<OfficerReportItem[]>([])
+  const [internalLoading, setInternalLoading] = useState(true)
+  const [internalError, setInternalError] = useState<string | null>(null)
+
+  const loadOfficers = useCallback(async () => {
+    try {
+      const data = await getOfficersReport()
+      setOfficers(data.items)
+      setInternalError(null)
+    } catch (err) {
+      setInternalError(err instanceof Error ? err.message : t('reports.error'))
+    } finally {
+      setInternalLoading(false)
+    }
+  }, [t])
+
+  useEffect(() => {
+    void loadOfficers()
+  }, [loadOfficers])
+
+  useVisitLiveRefresh(loadOfficers)
+
+  const isLoading = (externalLoading && officers.length === 0) || internalLoading
+  const error = externalError || internalError
 
   return (
     <Card className="gap-3 rounded-sheet bg-surface-flat p-4">
@@ -52,7 +64,7 @@ export function OfficerPerformance({ visits, isLoading, error, onRetry }: Office
               <Skeleton key={item} className="h-11 w-full rounded-xl" />
             ))}
           </div>
-        ) : error ? (
+        ) : error && officers.length === 0 ? (
           <div className="space-y-3">
             <p className="rounded-xl bg-surface-raised px-3.5 py-3 text-sm text-destructive" role="alert">
               {error}
@@ -63,20 +75,25 @@ export function OfficerPerformance({ visits, isLoading, error, onRetry }: Office
               </Button>
             ) : null}
           </div>
-        ) : rows.length === 0 ? (
+        ) : officers.length === 0 ? (
           <p className="rounded-xl bg-surface-raised px-3.5 py-3 text-sm text-muted-foreground">
             {t('dashboard.officerEmpty')}
           </p>
         ) : (
           <ul className="space-y-1.5">
-            {rows.map((row) => (
+            {officers.map((row) => (
               <li
-                key={row.name}
+                key={row.actor_person_id}
                 className="flex items-center justify-between gap-3 rounded-xl bg-surface-raised px-3.5 py-2.5"
               >
-                <p className="truncate text-sm font-medium text-foreground">{row.name}</p>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-foreground">
+                    {row.actor_name || row.actor_person_id}
+                  </p>
+                  <p className="text-xs text-muted-foreground">{row.actor_person_id}</p>
+                </div>
                 <p className="shrink-0 text-sm tabular-nums text-muted-foreground">
-                  {row.count} {t('dashboard.officerCount')}
+                  {row.atenciones} {t('dashboard.officerCount')}
                 </p>
               </li>
             ))}

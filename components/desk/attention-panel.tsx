@@ -20,7 +20,8 @@ import { formatClockSeconds } from '@/utils/formatters'
 import { VISIT_REASONS } from '@/utils/constants'
 import { Visit, VisitCloseStatus, VisitStatus } from '@/types'
 import type { IntakeVisitRequest } from '@/services/visits'
-import { Loader2 } from 'lucide-react'
+import { ArrowRightLeft, Loader2 } from 'lucide-react'
+import { DeriveDialog } from '@/components/desk/derive-dialog'
 
 const REASON_OPTIONS = [...new Set(VISIT_REASONS.map((reason) => reason.trim()).filter(Boolean))]
 
@@ -38,6 +39,7 @@ interface AttentionPanelProps {
   error?: string | null
   onSave: (values: IntakeVisitRequest) => void
   onClose: (values: DeskClosePayload) => void
+  onDeriveSuccess?: (visit: Visit) => void
 }
 
 function buildIntakeValues(name: string, rif: string, reason: string): IntakeVisitRequest | null {
@@ -59,6 +61,7 @@ export function AttentionPanel({
   error,
   onSave,
   onClose,
+  onDeriveSuccess,
 }: AttentionPanelProps) {
   const { t } = useLocale()
   const [name, setName] = useState('')
@@ -67,6 +70,7 @@ export function AttentionPanel({
   const [closeStatus, setCloseStatus] = useState<VisitCloseStatus>(VisitStatus.ATTENDED)
   const [notes, setNotes] = useState('')
   const [localError, setLocalError] = useState<string | null>(null)
+  const [isDeriveOpen, setIsDeriveOpen] = useState(false)
 
   const visitId = visit?.id
   const prefillName = visit?.contributor_name
@@ -284,17 +288,40 @@ export function AttentionPanel({
           </p>
         ) : null}
 
-        <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
-          <Button type="button" variant="outline" onClick={handleSave} disabled={busy}>
-            {isSaving ? <Loader2 className="size-4 animate-spin" /> : null}
-            {t('desk.save')}
-          </Button>
-          <Button type="submit" disabled={busy}>
-            {isClosing ? <Loader2 className="size-4 animate-spin" /> : null}
-            {t('desk.close')}
-          </Button>
+        <div className="flex flex-col gap-2">
+          {visit?.status === VisitStatus.IN_SERVICE && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setIsDeriveOpen(true)}
+              disabled={busy}
+              className="w-full"
+            >
+              <ArrowRightLeft className="mr-1.5 size-4" />
+              {t('desk.derive')}
+            </Button>
+          )}
+
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-[minmax(0,0.7fr)_minmax(0,1.3fr)]">
+            <Button type="button" variant="outline" onClick={handleSave} disabled={busy}>
+              {isSaving ? <Loader2 className="size-4 animate-spin" /> : null}
+              {t('desk.save')}
+            </Button>
+            <Button type="submit" disabled={busy}>
+              {isClosing ? <Loader2 className="size-4 animate-spin" /> : null}
+              {t('desk.close')}
+            </Button>
+          </div>
         </div>
       </form>
+
+      <DeriveDialog
+        open={isDeriveOpen}
+        visit={visit}
+        currentDepartment={visit?.department}
+        onClose={() => setIsDeriveOpen(false)}
+        onSuccess={(updated) => onDeriveSuccess?.(updated)}
+      />
     </div>
   )
 }

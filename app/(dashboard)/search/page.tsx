@@ -158,7 +158,6 @@ export default function SearchPage() {
         reason: trimmedReason,
         observations: editObservations.trim() || undefined,
         received_by: editReceivedBy.trim() || undefined,
-        department: editDepartment.trim(),
         file_number: editFileNumber.trim(),
         entry_date: editEntryDate || undefined,
         entry_time: toApiTime(editEntryTime) || undefined,
@@ -341,10 +340,10 @@ export default function SearchPage() {
                   <Input
                     id="edit-department"
                     value={editDepartment}
-                    onChange={(e) => setEditDepartment(e.target.value)}
-                    placeholder="Ej: Fiscalizacion"
-                    disabled={isSavingEdit}
+                    disabled
+                    className="bg-muted/50 cursor-not-allowed"
                   />
+                  <p className="text-[11px] text-muted-foreground">El área operativa no es editable manualmente.</p>
                 </div>
                 <div className="grid gap-2">
                   <Label htmlFor="edit-file-number">Numero de registro</Label>

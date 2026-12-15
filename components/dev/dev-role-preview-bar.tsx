@@ -13,6 +13,9 @@ import {
   parseDevPreviewRole,
   type DevPreviewRole,
 } from '@/lib/dev-role-preview'
+import {
+  DEV_AREA_NONE,
+} from '@/lib/dev-area-preview'
 
 const ROLE_LABEL: Record<DevPreviewRole, string> = {
   gate: 'Portero',
@@ -21,12 +24,23 @@ const ROLE_LABEL: Record<DevPreviewRole, string> = {
   admin: 'Admin',
 }
 
+// Áreas reales del sistema
+const DEV_AREAS = [
+  'Administración',
+  'Atención al Contribuyente',
+  'Fiscalización',
+  'Jurídico',
+  'Tributos Internos',
+]
+
 type DevRolePreviewBarProps = {
   role: DevPreviewRole | null
   onRoleChange: (role: DevPreviewRole) => void
+  area: string | null
+  onAreaChange: (area: string | null) => void
 }
 
-export function DevRolePreviewBar({ role, onRoleChange }: DevRolePreviewBarProps) {
+export function DevRolePreviewBar({ role, onRoleChange, area, onAreaChange }: DevRolePreviewBarProps) {
   if (process.env.NODE_ENV !== 'development') return null
 
   return (
@@ -41,6 +55,7 @@ export function DevRolePreviewBar({ role, onRoleChange }: DevRolePreviewBarProps
           <p className="text-[10px] font-medium text-muted-foreground">Vista previa</p>
         </div>
 
+        {/* Selector de Rol */}
         <Select
           value={role ?? 'admin'}
           onValueChange={(value) => {
@@ -55,6 +70,28 @@ export function DevRolePreviewBar({ role, onRoleChange }: DevRolePreviewBarProps
             {DEV_PREVIEW_ROLES.map((item) => (
               <SelectItem key={item} value={item}>
                 {ROLE_LABEL[item]}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+
+        {/* Selector de Área */}
+        <Select
+          value={area ?? DEV_AREA_NONE}
+          onValueChange={(value) => {
+            onAreaChange(value === DEV_AREA_NONE ? null : value)
+          }}
+        >
+          <SelectTrigger size="sm" className="h-8 w-full rounded-xl" aria-label="Área de vista previa">
+            <SelectValue placeholder="Sin área (todas)" />
+          </SelectTrigger>
+          <SelectContent align="end" className="z-[60]">
+            <SelectItem value={DEV_AREA_NONE}>
+              <span className="text-muted-foreground">Sin área (todas)</span>
+            </SelectItem>
+            {DEV_AREAS.map((a) => (
+              <SelectItem key={a} value={a}>
+                {a}
               </SelectItem>
             ))}
           </SelectContent>

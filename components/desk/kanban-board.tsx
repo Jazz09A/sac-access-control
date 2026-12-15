@@ -59,7 +59,7 @@ export function KanbanBoard({ area: _area }: KanbanBoardProps) {
   const fetchBoard = useCallback(async () => {
     const requestId = ++requestIdRef.current
     try {
-      const data = await getVisitBoard()
+      const data = await getVisitBoard(_area ? { department: _area } : undefined)
       if (requestId !== requestIdRef.current) return
       setVisits(data)
       setErrorMessage(null)
@@ -75,7 +75,7 @@ export function KanbanBoard({ area: _area }: KanbanBoardProps) {
         toast.error(message)
       }
     }
-  }, [])
+  }, [_area])
 
   const retry = useCallback(() => {
     setLoadState('loading')
@@ -83,8 +83,9 @@ export function KanbanBoard({ area: _area }: KanbanBoardProps) {
   }, [fetchBoard])
 
   useEffect(() => {
-    // Carga inicial del tablero: la regla set-state-in-effect marca el patrón
-    // estándar de fetch-on-mount (todos los setState ocurren tras el await).
+    // Resetear estado al cambiar de área para mostrar el spinner de carga
+    setLoadState('loading')
+    hasLoadedRef.current = false
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void fetchBoard()
   }, [fetchBoard])
@@ -120,10 +121,10 @@ export function KanbanBoard({ area: _area }: KanbanBoardProps) {
       }
       const anchor =
         visit.status === VisitStatus.WAITING
-          ? visit.created_at
+          ? visit.queue_entered_at ?? visit.created_at
           : visit.status === VisitStatus.IN_SERVICE
             ? visit.called_at
-            : visit.closed_at ?? visit.called_at ?? visit.created_at
+            : visit.closed_at ?? visit.called_at ?? visit.queue_entered_at ?? visit.created_at
       if (!anchor) return 0
       const started = new Date(anchor).getTime()
       if (Number.isNaN(started)) return 0
@@ -265,10 +266,12 @@ export function KanbanBoard({ area: _area }: KanbanBoardProps) {
       <VisitDetailDialog
         open={detailVisitId !== null}
         visitId={detailVisitId}
+        visit={detailVisitId ? visitsById.get(detailVisitId) ?? null : null}
         contributorName={
           detailVisitId ? visitsById.get(detailVisitId)?.contributor_name ?? '' : ''
         }
         onClose={() => setDetailVisitId(null)}
+        onDerived={fetchBoard}
       />
     </DndContext>
   )

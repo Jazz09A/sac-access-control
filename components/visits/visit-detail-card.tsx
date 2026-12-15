@@ -2,6 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge'
 import { Visit, VisitStatus } from '@/types'
 import { formatDuration, formatDateTime } from '@/utils/formatters'
+import { STATUS_TAG_CLASS } from '@/lib/visits/status-style'
 import { Clock, User, Briefcase, MapPin, FileText } from 'lucide-react'
 
 interface VisitDetailCardProps {
@@ -18,14 +19,7 @@ export function VisitDetailCard({ visit }: VisitDetailCardProps) {
     [VisitStatus.FINISHED]: 'Finalizado'
   }
 
-  const statusClassName: Record<VisitStatus, string> = {
-    [VisitStatus.WAITING]: 'border-yellow-200 bg-yellow-50 text-yellow-700',
-    [VisitStatus.IN_SERVICE]: 'border-sky-200 bg-sky-50 text-sky-700',
-    [VisitStatus.ATTENDED]: 'border-emerald-200 bg-emerald-50 text-emerald-700',
-    [VisitStatus.INCOMPLETE]: 'border-orange-200 bg-orange-50 text-orange-700',
-    [VisitStatus.REFERRED]: 'border-violet-200 bg-violet-50 text-violet-700',
-    [VisitStatus.FINISHED]: 'border-green-200 bg-green-50 text-green-700'
-  }
+  const statusClassName = STATUS_TAG_CLASS
 
   const entryDateTimeStr = `${visit.entry_date}T${visit.entry_time}`
   const exitDateTimeStr = visit.exit_date && visit.exit_time
@@ -154,6 +148,45 @@ export function VisitDetailCard({ visit }: VisitDetailCardProps) {
             )}
           </div>
         </div>
+
+        {visit.passages && visit.passages.length > 0 && (
+          <div className="space-y-3 rounded-[18px] border border-border/60 bg-muted/20 p-4">
+            <h4 className="flex items-center gap-2 text-sm font-medium text-foreground">
+              <span className="flex size-8 items-center justify-center rounded-full bg-background text-muted-foreground">
+                <MapPin className="size-4" />
+              </span>
+              Recorrido por áreas
+            </h4>
+            <div className="space-y-2">
+              {visit.passages.map((passage) => (
+                <div
+                  key={passage.id}
+                  className="flex items-center justify-between rounded-xl border border-border/50 bg-background p-3 text-sm"
+                >
+                  <div>
+                    <span className="font-medium text-foreground">
+                      #{passage.sequence} {passage.area_name}
+                    </span>
+                    {passage.called_by_name && (
+                      <p className="text-xs text-muted-foreground">
+                        Atendido por: {passage.called_by_name}
+                      </p>
+                    )}
+                  </div>
+                  {passage.end_reason ? (
+                    <Badge variant="outline" className="text-[10px]">
+                      {passage.end_reason === 'handoff' ? 'Derivado' : passage.end_reason}
+                    </Badge>
+                  ) : (
+                    <Badge className="border-emerald-500/30 bg-emerald-500/10 text-emerald-400 text-[10px]">
+                      Área actual
+                    </Badge>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         {visit.observations && (
           <div className="space-y-3 rounded-[18px] border border-border/60 bg-muted/20 p-4">

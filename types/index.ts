@@ -70,12 +70,42 @@ export interface Visit {
   signature_image_url?: string | null
   status: VisitStatus
   created_at: string
+  queue_entered_at?: string | null
   called_at?: string | null
   closed_at?: string | null
   wait_seconds?: number | null
   attention_seconds?: number | null
   stay_seconds?: number | null
   photos?: VisitPhoto[]
+  passages?: VisitPassage[]
+  handoffs?: VisitHandoff[]
+}
+
+export interface VisitPassage {
+  id: number
+  visit_id: string
+  sequence: number
+  area_id?: number | null
+  area_name: string
+  entered_at?: string | null
+  called_at?: string | null
+  called_by_person_id?: string | null
+  called_by_name?: string | null
+  closed_at?: string | null
+  ended_at?: string | null
+  end_reason?: string | null
+}
+
+export interface VisitHandoff {
+  id: number
+  visit_id: string
+  from_passage_id: number
+  from_area_name: string
+  to_area_name: string
+  reason: string
+  actor_person_id: string
+  actor_name?: string | null
+  created_at?: string | null
 }
 
 /**
@@ -168,4 +198,95 @@ export interface UserAssignment {
   is_active: boolean
   area_id: number | null
   area_name: string | null
+}
+
+/* ---------------------------------------------------------------------------
+ * Turnos por área (pantalla pública + botón "Siguiente" en taquilla).
+ * Espejan src/models/turn.py del backend.
+ * ------------------------------------------------------------------------ */
+
+export interface AreaTurnConfig {
+  area_id: number
+  enabled: boolean
+}
+
+export interface TurnStation {
+  id: number
+  area_id: number
+  name: string
+  officer_user_id: string | null
+  officer_name: string | null
+  show_officer_name: boolean
+  active: boolean
+}
+
+export interface TurnStationCreateInput {
+  name: string
+  officer_user_id?: string | null
+  show_officer_name?: boolean
+}
+
+export interface TurnStationUpdateInput {
+  name?: string
+  officer_user_id?: string | null
+  show_officer_name?: boolean
+  active?: boolean
+}
+
+/** Llamado sanitizado que ve la pantalla (nunca cédula/RIF). */
+export interface TurnCallDisplay {
+  visit_id: string
+  ticket_no: string | null
+  label: string
+  station_id: number
+  station_name: string
+  officer_name: string | null
+  called_at: string
+  is_recall: boolean
+}
+
+export interface TurnWaitingItem {
+  visit_id: string
+  ticket_no: string | null
+  label: string
+}
+
+/** Snapshot de la pantalla pública del área. */
+export interface TurnDisplay {
+  area_id: number
+  area_name: string
+  current_calls: TurnCallDisplay[]
+  recent: TurnCallDisplay[]
+  waiting: TurnWaitingItem[]
+  waiting_count: number
+  generated_at: string
+}
+
+export interface TurnMeStation {
+  id: number
+  name: string
+  show_officer_name: boolean
+}
+
+export interface TurnMeCurrent {
+  visit_id: string
+  ticket_no: string | null
+  called_at: string | null
+}
+
+/** GET /turns/me: estado del funcionario en el módulo de turnos. */
+export interface TurnMeState {
+  enabled: boolean
+  area_id: number | null
+  area_name: string | null
+  station: TurnMeStation | null
+  current: TurnMeCurrent | null
+  waiting_count: number
+}
+
+export interface TurnNextResponse {
+  closed_visit_id: string | null
+  closed_status: string | null
+  called: TurnCallDisplay | null
+  waiting_count: number
 }

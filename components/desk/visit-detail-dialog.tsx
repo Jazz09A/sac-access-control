@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
-import { ClipboardList, History, Loader2 } from 'lucide-react'
+import { ArrowRightLeft, ClipboardList, History, Loader2 } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import {
@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Badge } from '@/components/ui/badge'
 import { Textarea } from '@/components/ui/textarea'
+import { DeriveDialog } from '@/components/desk/derive-dialog'
 import {
   createVisitAction,
   getVisitAudit,
@@ -23,6 +24,7 @@ import {
   type VisitAudit,
   type VisitTransitionRecord
 } from '@/services/visits'
+import { Visit, VisitStatus } from '@/types'
 
 /**
  * Panel del trámite (F3): bitácora libre con hora y autor + historial
@@ -47,20 +49,25 @@ export interface VisitDetailDialogProps {
   open: boolean
   visitId: string | null
   contributorName: string
+  visit?: Visit | null
   onClose: () => void
+  onDerived?: () => void
 }
 
 export function VisitDetailDialog({
   open,
   visitId,
   contributorName,
-  onClose
+  visit,
+  onClose,
+  onDerived
 }: VisitDetailDialogProps) {
   const [audit, setAudit] = useState<VisitAudit | null>(null)
   const [loading, setLoading] = useState(false)
   const [preset, setPreset] = useState('')
   const [detail, setDetail] = useState('')
   const [saving, setSaving] = useState(false)
+  const [isDeriveOpen, setIsDeriveOpen] = useState(false)
 
   useEffect(() => {
     if (!open || !visitId) return
@@ -243,14 +250,75 @@ export function VisitDetailDialog({
                 </ol>
               )}
             </section>
+
+            {audit?.passages && audit.passages.length > 0 && (
+              <section className="space-y-2">
+                <h4 className="flex items-center gap-2 text-sm font-medium text-foreground">
+                  <ArrowRightLeft className="size-4" /> Recorrido de áreas ({audit.passages.length})
+                </h4>
+                <ol className="space-y-1.5">
+                  {audit.passages.map((p) => (
+                    <li
+                      key={p.id}
+                      className="rounded-xl border border-border/60 bg-muted/20 p-2.5 text-xs"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold text-foreground">
+                          #{p.sequence} {p.area_name}
+                        </span>
+                        {p.end_reason && (
+                          <Badge variant="outline" className="text-[10px]">
+                            {p.end_reason === 'handoff' ? 'derivada' : p.end_reason}
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-muted-foreground">
+                        <span>Llegada: {formatWhen(p.entered_at ?? null)}</span>
+                        {p.called_at && (
+                          <span>
+                            Llamada: {formatWhen(p.called_at)}{' '}
+                            {p.called_by_name ? `(${p.called_by_name})` : ''}
+                          </span>
+                        )}
+                        {p.closed_at && <span>Cierre: {formatWhen(p.closed_at)}</span>}
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
           </div>
         )}
 
-        <DialogFooter>
+        <DialogFooter className="gap-2 sm:gap-0">
+          {visit && visit.status === VisitStatus.IN_SERVICE && (
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={() => setIsDeriveOpen(true)}
+              className="mr-auto"
+            >
+              <ArrowRightLeft className="mr-1.5 size-4" />
+              Derivar a otra área
+            </Button>
+          )}
           <Button variant="outline" onClick={onClose}>
             Cerrar
           </Button>
         </DialogFooter>
+
+        {visit && (
+          <DeriveDialog
+            open={isDeriveOpen}
+            visit={visit}
+            currentDepartment={visit.department}
+            onClose={() => setIsDeriveOpen(false)}
+            onSuccess={() => {
+              onDerived?.()
+              onClose()
+            }}
+          />
+        )}
       </DialogContent>
     </Dialog>
   )

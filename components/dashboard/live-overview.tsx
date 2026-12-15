@@ -147,18 +147,23 @@ export function LiveOverview() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <p className="truncate text-sm font-semibold text-foreground">{row.department}</p>
-                    <Badge variant="outline">{row.total}</Badge>
+                    <Badge variant="outline">{row.visitas ?? row.total} {t('reports.table.visitas').toLowerCase()}</Badge>
                   </div>
                   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span className="text-amber-300">
-                      {row.esperas} {t('live.waiting')}
+                      {row.esperando ?? row.esperas} {t('live.waiting')}
                     </span>
                     <span className="text-emerald-300">
                       {row.en_atencion} {t('live.inService')}
                     </span>
                     <span>
-                      {row.cerradas + row.finalizadas} {t('live.done')}
+                      {row.cerradas} {t('reports.table.closed').toLowerCase()}
                     </span>
+                    {row.derivadas > 0 && (
+                      <span className="text-violet-300">
+                        {row.derivadas} {t('reports.table.derivadas').toLowerCase()}
+                      </span>
+                    )}
                   </div>
                   <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-muted-foreground">
                     <span>

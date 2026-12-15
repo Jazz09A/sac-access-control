@@ -6,17 +6,9 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import { useLocale } from '@/components/providers/locale-provider'
 import { cn } from '@/lib/utils'
 import { visitInitials, visitQueueLabel, visitWaitSeconds } from '@/lib/desk/queue'
+import { STATUS_TAG_CLASS } from '@/lib/visits/status-style'
 import { formatClockSeconds } from '@/utils/formatters'
 import { Visit, VisitStatus } from '@/types'
-
-const statusClasses: Record<VisitStatus, string> = {
-  [VisitStatus.WAITING]: 'border-yellow-400/15 bg-yellow-400/10 text-yellow-200',
-  [VisitStatus.IN_SERVICE]: 'border-sky-400/15 bg-sky-400/10 text-sky-200',
-  [VisitStatus.ATTENDED]: 'border-emerald-400/15 bg-emerald-400/10 text-emerald-200',
-  [VisitStatus.INCOMPLETE]: 'border-orange-400/15 bg-orange-400/10 text-orange-200',
-  [VisitStatus.REFERRED]: 'border-violet-400/15 bg-violet-400/10 text-violet-200',
-  [VisitStatus.FINISHED]: 'border-green-400/15 bg-green-400/10 text-green-200',
-}
 
 interface QueueListProps {
   department: string
@@ -89,7 +81,7 @@ export function QueueList({ department, queue, nowMs, isLoading }: QueueListProp
                   variant="outline"
                   className={cn(
                     'h-5 border px-2 py-0 text-[10px] font-medium uppercase tracking-[0.14em]',
-                    statusClasses[visit.status],
+                    STATUS_TAG_CLASS[visit.status],
                   )}
                 >
                   {t(`dashboard.status.${visit.status}`)}

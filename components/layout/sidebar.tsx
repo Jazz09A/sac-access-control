@@ -15,6 +15,7 @@ import {
   Ticket,
   Building2,
   BarChart3,
+  MonitorSmartphone,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { filterNavByPreviewRole } from '@/lib/dev-role-preview'
@@ -31,6 +32,7 @@ const navConfig = [
   { href: '/search', msgKey: 'nav.search' as const, icon: Search },
   { href: '/fiscals', msgKey: 'nav.fiscals' as const, icon: UserCheck },
   { href: '/admin/areas', msgKey: 'nav.areas' as const, icon: Building2 },
+  { href: '/admin/turnos', msgKey: 'nav.turns' as const, icon: MonitorSmartphone },
   { href: '/reports', msgKey: 'nav.reports' as const, icon: BarChart3 },
   { href: '/settings', msgKey: 'nav.settings' as const, icon: Settings },
 ]

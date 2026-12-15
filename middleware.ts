@@ -109,5 +109,5 @@ export const config = {
   //  - el manifest se pide sin sesion (lo lee el navegador antes de que el
   //    usuario haya entrado). Con el middleware delante se redirigía a /login
   //    y la app no era instalable.
-  matcher: ['/((?!api/|sw\\.js|.*\\.webmanifest$|_next/static|_next/image|favicon.ico|vendor/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mjs|wasm|task)$).*)'],
+  matcher: ['/((?!api/|turnos(?:/|$)|sw\\.js|.*\\.webmanifest$|_next/static|_next/image|favicon.ico|vendor/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|mjs|wasm|task)$).*)'],
 }

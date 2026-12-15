@@ -24,6 +24,17 @@ export function buildVisitsWebSocketUrl(accessToken: string): string {
   return httpUrl.toString()
 }
 
+/**
+ * Canal público de la pantalla de turnos del área (sin JWT, solo lectura).
+ * Mismo criterio que el WS de visitas: directo al backend, con respaldo de
+ * polling en la pantalla si el socket no conecta.
+ */
+export function buildTurnsWebSocketUrl(areaId: number): string {
+  const httpUrl = new URL(`/api/v1/ws/turns/${areaId}`, websocketBase())
+  httpUrl.protocol = httpUrl.protocol === 'https:' ? 'wss:' : 'ws:'
+  return httpUrl.toString()
+}
+
 export const VISIT_LIVE_EVENTS = new Set([
   'visit.created',
   'visit.called',
@@ -32,6 +43,7 @@ export const VISIT_LIVE_EVENTS = new Set([
   'visit.updated',
   'visit.attended',
   'visit.deleted',
+  'visit.derived',
   // F2/F3: transición genérica del tablero Kanban
   'visit.transitioned',
 ])
