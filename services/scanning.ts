@@ -40,6 +40,28 @@ export interface ScanReading {
   engine: string
 }
 
+export interface IdCardCandidate {
+  nationality?: string | null
+  digits: string
+  normalized: string
+  formatted: string
+  score: number
+  engine: string
+  warnings: string[]
+}
+
+/** Extraccion del anverso de la cedula venezolana (numero con letra V/E). */
+export interface IdCardResult {
+  normalized: string
+  formatted: string
+  nationality?: string | null
+  digits: string
+  warnings: string[]
+  candidates: IdCardCandidate[]
+  frames_processed: number
+  frames_agreed: number
+}
+
 export interface ScanDecision {
   allow: boolean
   outcome: ScanOutcome
@@ -50,6 +72,8 @@ export interface ScanDecision {
   contributor?: ScanContributor | null
   fiscal_officer: boolean
   readings: ScanReading[]
+  /** Presente solo cuando el servidor extrajo un numero de cedula. */
+  id_card?: IdCardResult | null
 }
 
 export interface ScanCapabilities {
@@ -59,6 +83,8 @@ export interface ScanCapabilities {
   ocr_engine?: string | null
   code2d_client_side: boolean
   max_upload_bytes: number
+  /** Maximo de fotogramas aceptados por `/ocr` (`SCAN_MAX_FRAMES`). */
+  max_frames: number
 }
 
 export async function getScanCapabilities(): Promise<ScanCapabilities> {
@@ -81,14 +107,21 @@ export async function resolveScanIdentifier(payload: {
 }
 
 /**
- * Envia el recorte del documento para lectura optica en el servidor.
+ * Envia los fotogramas del documento para lectura optica en el servidor.
+ *
+ * Acepta de 1 a `max_frames` archivos: para la cedula viaja una rafaga de
+ * fotogramas del modo ID-1 y el servidor corre consenso entre ellos. Un solo
+ * archivo tambien va por `images` (el backend lo trata igual que el campo
+ * legado `image`).
  *
  * El `Content-Type` no se fija a proposito: el navegador debe agregar el
  * `boundary` del multipart.
  */
-export async function ocrScanDocument(file: File): Promise<ScanDecision> {
+export async function ocrScanDocument(files: File[]): Promise<ScanDecision> {
   const formData = new FormData()
-  formData.append('image', file)
+  for (const file of files.slice(0, 3)) {
+    formData.append('images', file)
+  }
 
   // En el navegador la llamada va al proxy same-origin (/api/v1/...) de esta
   // consola; en el servidor, directo al backend.

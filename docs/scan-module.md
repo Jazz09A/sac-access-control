@@ -73,8 +73,41 @@ fotograma → recorte a la guía → reescalado → JPEG progresivo → ≤ 45 K
 - La compresión baja la calidad en escalones (`0.78 → 0.30`) y, si todavía no
   cabe, reduce el lienzo un 30 %. El objetivo es **una carga útil de unas
   pocas decenas de kilobytes**.
-- Se envía **una sola imagen estática**. Nunca video, nunca múltiples
-  fotogramas.
+- El modo `document` (franja para certificados fiscales) envía **una sola
+  imagen estática**. El modo `cedula` envía una ráfaga corta — ver abajo.
+  Nunca video.
+
+### Cédula de identidad (modo `cedula`)
+
+El modo por defecto de la estación encuadra la tarjeta completa con una guía
+en proporción **ID-1** (85.6 × 53.98 mm ≈ 1.586) y pide 1920×1080 a la
+cámara: el número impreso es chico y el OCR necesita más píxeles por letra
+que un código 2D.
+
+```
+fotograma → recorte ID-1 (~1600 px, ~95 KB) → control de calidad → ráfaga 1-3 → servidor
+```
+
+- **Control de calidad local** (`lib/scan/quality.ts`, ~7 fps): varianza del
+  Laplaciano (desenfoque), % de píxeles saturados (reflejos del laminado),
+  brillo medio y densidad de bordes (tarjeta ausente/lejos). El overlay muestra
+  el problema concreto ("Enfoca", "Hay reflejos: inclina la tarjeta",
+  "Acércate", "Falta luz") **sin llamar al servidor**.
+- **Autocaptura**: con calidad `ok` sostenida ≥ 500 ms se dispara una ráfaga
+  de hasta 3 fotogramas separados ~150 ms (`captureCedulaBurst`). También hay
+  botón manual de respaldo.
+- El servidor corre **consenso entre fotogramas** y devuelve el número
+  `V12345678` + `V-12.345.678` en `id_card`. **El operador siempre confirma**:
+  la tarjeta de confirmación permite editar la nacionalidad (V/E) y los
+  dígitos; sin edición se usa la decisión ya devuelta, con edición se
+  re-resuelve como captura manual.
+- **Fallback de galería**: si la cámara falla o se niega el permiso, un
+  `<input type="file">` acepta una foto que se comprime en el dispositivo
+  (`compressImageFile`, respeta EXIF) y viaja por el mismo endpoint.
+
+> La cédula SAIME **no tiene MRZ** ni código de barras decodificable: el
+> "código rojo" del reverso es control interno de material del SAIME. Solo se
+> lee el anverso.
 
 ---
 
@@ -84,14 +117,23 @@ fotograma → recorte a la guía → reescalado → JPEG progresivo → ≤ 45 K
 |---|---|---|
 | Código 2D | El dispositivo (jsQR) | El texto del identificador |
 | Número impreso | El servidor (OCR) | El recorte comprimido |
+| Cédula (anverso) | El servidor (OCR por anclas) | 1-3 fotogramas comprimidos |
 
 El servidor (`sac-administrative-backend/src/services/scanning/`) limpia la
-imagen (escala de grises + umbral de contraste extremo), la lee con el motor
-de OCR restringido a la lista blanca `A-Z0-9-` y **cruza el identificador
-contra la base de datos en el mismo ciclo**: una ida al servidor, una
-respuesta con la decisión de acceso.
+imagen (escala de grises + umbral de contraste extremo; en modo cédula,
+preproceso de tarjeta completa con CLAHE), la lee con el motor de OCR
+restringido a la lista blanca `A-Z0-9-` y **cruza el identificador contra la
+base de datos en el mismo ciclo**: una ida al servidor, una respuesta con la
+decisión de acceso. Para la cédula la respuesta incluye `id_card`
+(`normalized`, `formatted`, `warnings`, `candidates`, `frames_processed`).
 
-Códigos 2D: `POST /api/v1/scanning/resolve` · Texto impreso: `POST /api/v1/scanning/ocr`
+Motores OCR en orden: `rapidocr` (RapidOCR/ONNX, palabras con posición) →
+`tesseract` (TSV con cajas) → `builtin` (degradado). El extractor de cédula
+(`venezuela.py`) usa anclas ("REPÚBLICA BOLIVARIANA DE VENEZUELA", "CÉDULA DE
+IDENTIDAD", "SAIME") y descarta fechas/serie/oficina.
+
+Códigos 2D: `POST /api/v1/scanning/resolve` · Texto impreso y cédula: `POST /api/v1/scanning/ocr`
+(campo `images`, 1-`SCAN_MAX_FRAMES`; `image` legado sigue aceptado)
 
 ### Decisiones de acceso
 
@@ -145,8 +187,11 @@ El módulo está detrás de `SCAN_ENABLED` (backend, default `false`).
 |---|---|
 | Otro formato de código 2D | `lib/scan/code2d.ts` |
 | Otra forma de recortar | `lib/scan/capture.ts` (`guideToSourceRect`, `captureCrop`) |
+| Otro umbral de calidad de la cédula | `lib/scan/quality.ts` (constantes documentadas) |
 | Otro prefijo o formato de RIF | `lib/scan/identifiers.ts` **y** `identifiers.py` del backend (se mantienen en paralelo) |
-| Otro motor de OCR | `src/services/scanning/ocr/` del backend |
+| Normalización V/E de la cédula | `lib/scan/identifiers.ts` **y** `venezuela.py` del backend (espejo) |
+| Anclas/regex del extractor de cédula | `src/services/scanning/venezuela.py` del backend |
+| Otro motor de OCR | `src/services/scanning/ocr/` del backend (`SCAN_OCR_ENGINE`) |
 | Otra política de acceso | `src/services/scanning/service.py` del backend (`_decide`) |
 
 > La normalización de identificadores está **duplicada a propósito** (TS y

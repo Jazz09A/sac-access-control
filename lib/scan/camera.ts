@@ -65,10 +65,22 @@ async function findRearCameraId(): Promise<string | null> {
   }
 }
 
+export interface RearCameraOptions {
+  /** Resolucion ideal del stream; la camara negocia lo mas cercano. */
+  width?: number
+  height?: number
+}
+
 /**
  * Abre la camara trasera con la linterna encendida y el enfoque continuo.
+ *
+ * `resolution` sube a 1080p en el modo cedula: el numero impreso es chico y
+ * el OCR del servidor necesita mas pixeles por letra que un codigo 2D.
  */
-export async function openRearCamera(): Promise<RearCamera> {
+export async function openRearCamera(options: RearCameraOptions = {}): Promise<RearCamera> {
+  const width = options.width ?? 1280
+  const height = options.height ?? 720
+
   if (!navigator.mediaDevices?.getUserMedia) {
     throw new Error('Este navegador no permite el uso de la camara')
   }
@@ -80,15 +92,15 @@ export async function openRearCamera(): Promise<RearCamera> {
         {
           video: {
             deviceId: { exact: deviceId },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
+            width: { ideal: width },
+            height: { ideal: height },
           },
         },
         {
           video: {
             facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
+            width: { ideal: width },
+            height: { ideal: height },
           },
         },
       ]
@@ -96,14 +108,14 @@ export async function openRearCamera(): Promise<RearCamera> {
         {
           video: {
             facingMode: { ideal: 'environment' },
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
+            width: { ideal: width },
+            height: { ideal: height },
           },
         },
         {
           video: {
-            width: { ideal: 1280 },
-            height: { ideal: 720 },
+            width: { ideal: width },
+            height: { ideal: height },
           },
         },
       ]

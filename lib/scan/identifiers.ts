@@ -56,6 +56,34 @@ export function normalizeCedula(raw: string): string | null {
   return CEDULA.test(digits) ? digits : null
 }
 
+const CEDULA_DOC_DIGITS = /^(\d{5,9})$/
+
+/**
+ * Normaliza la cedula con letra de nacionalidad: `V12345678`.
+ * Espejo de `venezuela.py` del backend; la cedula no tiene digito verificador
+ * publico, asi que la validacion es solo de formato y longitud.
+ */
+export function normalizeCedulaDoc(nationality: string, digits: string): string | null {
+  const letter = nationality.trim().toUpperCase()
+  if (!/^[VE]$/.test(letter)) return null
+  const clean = digits.replace(/\D/g, '')
+  return CEDULA_DOC_DIGITS.test(clean) ? `${letter}${clean}` : null
+}
+
+/** Formatea la cedula para mostrarla: `V-12.345.678`. */
+export function formatCedulaDoc(nationality: string, digits: string): string {
+  const letter = /^[VEve]$/.test(nationality.trim()) ? nationality.trim().toUpperCase() : 'V'
+  const clean = digits.replace(/\D/g, '')
+  const grouped = clean.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return `${letter}-${grouped}`
+}
+
+/** `["unusual_length"]` cuando los digitos salen del rango tipico 6-8. */
+export function cedulaDocWarnings(digits: string): string[] {
+  const length = digits.replace(/\D/g, '').length
+  return length >= 6 && length <= 8 ? [] : ['unusual_length']
+}
+
 export function classify(raw: string): IdentifierCandidate | null {
   const compact = raw.replace(/[^A-Za-z0-9]/g, '').toUpperCase()
   const rif = normalizeRif(compact)
