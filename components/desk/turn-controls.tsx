@@ -23,6 +23,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { useVisitLiveRefresh } from '@/hooks/use-visit-live'
+import { usePreviewRefresh } from '@/hooks/use-preview-refresh'
 import {
   getMyTurnState,
   nextTurn,
@@ -77,6 +78,10 @@ export function TurnControls() {
     const timer = window.setTimeout(() => void refresh(), 0)
     return () => window.clearTimeout(timer)
   }, [refresh])
+
+  // Refresco al cambiar de rol o de coordinación en la barra DEV: el backend
+  // solo devuelve puesto si hay uno en esa coordinación.
+  usePreviewRefresh(() => void refresh())
 
   useVisitLiveRefresh(() => void refresh(), ready)
 

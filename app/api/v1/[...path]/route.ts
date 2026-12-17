@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { DEV_AREA_NONE, DEV_SCOPE_COOKIE } from '@/lib/dev-area-preview'
 
 /**
  * Proxy same-origin hacia la API del backend.
@@ -56,6 +57,17 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
 
   const token = request.cookies.get(COOKIE)?.value
   if (token) headers.set('authorization', `Bearer ${token}`)
+
+  // Vista previa de la barra DEV: la consola manda la coordinación elegida y
+  // el backend solo la escucha en entornos locales. La cookie solo existe
+  // mientras el rol activo es Funcionario, así que el header viaja únicamente
+  // cuando se está pidiendo.
+  if (process.env.NODE_ENV === 'development') {
+    const preview = request.cookies.get(DEV_SCOPE_COOKIE)?.value
+    if (preview && preview !== DEV_AREA_NONE) {
+      headers.set('x-dev-preview-area', preview)
+    }
+  }
 
   const method = request.method.toUpperCase()
   const hasBody = method !== 'GET' && method !== 'HEAD'

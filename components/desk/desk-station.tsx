@@ -19,10 +19,11 @@ import { useDevRolePreview } from '@/components/providers/dev-role-preview-provi
 export function DeskStation() {
   const [department, setDepartment] = useState<string | null>(null)
   const [sessionReady, setSessionReady] = useState(false)
-  const { previewArea } = useDevRolePreview()
+  const { role, previewArea } = useDevRolePreview()
 
-  // En dev, el área del panel DEV override la adscripción real de la sesión
-  const effectiveDepartment = previewArea ?? department
+  // Solo el rol Funcionario filtra por la coordinación elegida en la barra DEV;
+  // el resto ve la adscripción real de la sesión.
+  const effectiveDepartment = role === 'officer' && previewArea ? previewArea : department
 
   useEffect(() => {
     let cancelled = false

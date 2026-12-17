@@ -22,6 +22,7 @@ import {
   type VisitDayMetrics,
 } from '@/services/visits'
 import { useVisitLiveRefresh } from '@/hooks/use-visit-live'
+import { usePreviewRefresh } from '@/hooks/use-preview-refresh'
 import { getVenezuelaDate } from '@/utils/formatters'
 import { toast } from 'sonner'
 
@@ -102,6 +103,9 @@ export default function DashboardPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadDashboard()
   }, [loadDashboard])
+
+  // Al cambiar de rol o de coordinación en la barra DEV se refetcha todo.
+  usePreviewRefresh(() => void loadDashboard())
 
   useVisitLiveRefresh(loadDashboard)
 

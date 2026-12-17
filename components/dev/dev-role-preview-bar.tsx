@@ -13,9 +13,9 @@ import {
   parseDevPreviewRole,
   type DevPreviewRole,
 } from '@/lib/dev-role-preview'
-import {
-  DEV_AREA_NONE,
-} from '@/lib/dev-area-preview'
+import { DEV_AREA_NONE } from '@/lib/dev-area-preview'
+import type { DevAreasStatus } from '@/components/providers/dev-role-preview-provider'
+import type { Area } from '@/types'
 
 const ROLE_LABEL: Record<DevPreviewRole, string> = {
   gate: 'Portero',
@@ -24,24 +24,34 @@ const ROLE_LABEL: Record<DevPreviewRole, string> = {
   admin: 'Admin',
 }
 
-// Áreas reales del sistema
-const DEV_AREAS = [
-  'Administración',
-  'Atención al Contribuyente',
-  'Fiscalización',
-  'Jurídico',
-  'Tributos Internos',
-]
-
 type DevRolePreviewBarProps = {
   role: DevPreviewRole | null
   onRoleChange: (role: DevPreviewRole) => void
   area: string | null
   onAreaChange: (area: string | null) => void
+  /** Catálogo real de coordinaciones (solo lo usa el rol Funcionario). */
+  areas: Area[]
+  areasStatus: DevAreasStatus
 }
 
-export function DevRolePreviewBar({ role, onRoleChange, area, onAreaChange }: DevRolePreviewBarProps) {
+export function DevRolePreviewBar({
+  role,
+  onRoleChange,
+  area,
+  onAreaChange,
+  areas,
+  areasStatus,
+}: DevRolePreviewBarProps) {
   if (process.env.NODE_ENV !== 'development') return null
+
+  // La coordinación solo la pide el funcionario: Portero no tiene área y
+  // Gerente/Admin ven todas, así que el filtro no les aplica.
+  const showArea = role === 'officer'
+
+  // Si la coordinación recordada ya no está en el catálogo se muestra igual
+  // para que no desaparezca sin explicación.
+  const known = area && areas.some((item) => item.name === area)
+  const options = area && !known ? [{ id: -1, name: area }, ...areas] : areas
 
   return (
     <div
@@ -75,30 +85,48 @@ export function DevRolePreviewBar({ role, onRoleChange, area, onAreaChange }: De
           </SelectContent>
         </Select>
 
-        {/* Selector de Área */}
-        <Select
-          value={area ?? DEV_AREA_NONE}
-          onValueChange={(value) => {
-            onAreaChange(value === DEV_AREA_NONE ? null : value)
-          }}
-        >
-          <SelectTrigger size="sm" className="h-8 w-full rounded-xl" aria-label="Área de vista previa">
-            <SelectValue placeholder="Sin área (todas)" />
-          </SelectTrigger>
-          <SelectContent align="end" className="z-[60]">
-            <SelectItem value={DEV_AREA_NONE}>
-              <span className="text-muted-foreground">Sin área (todas)</span>
-            </SelectItem>
-            {DEV_AREAS.map((a) => (
-              <SelectItem key={a} value={a}>
-                {a}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {/* Selector de Coordinación: solo Funcionario */}
+        {showArea ? (
+          areasStatus === 'ready' ? (
+            <Select
+              value={area ?? DEV_AREA_NONE}
+              onValueChange={(value) => {
+                onAreaChange(value === DEV_AREA_NONE ? null : value)
+              }}
+            >
+              <SelectTrigger
+                size="sm"
+                className="h-8 w-full rounded-xl"
+                aria-label="Coordinación de vista previa"
+              >
+                <SelectValue placeholder="Coordinación" />
+              </SelectTrigger>
+              <SelectContent align="end" className="z-[60]">
+                {options.map((item) => (
+                  <SelectItem key={`${item.id}-${item.name}`} value={item.name}>
+                    {item.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <p
+              className="rounded-xl border border-border/60 bg-surface-raised px-3 py-2 text-[11px] leading-4 text-muted-foreground"
+              role="status"
+            >
+              {areasStatus === 'loading'
+                ? 'Cargando coordinaciones…'
+                : areasStatus === 'empty'
+                  ? 'No hay coordinaciones creadas'
+                  : 'No se pudo cargar el catálogo'}
+            </p>
+          )
+        ) : null}
 
         <p className="text-[11px] leading-4 text-muted-foreground">
-          Vista previa — el API sigue con tu sesión
+          {showArea
+            ? 'Vista previa — los datos son los de esa coordinación'
+            : 'Vista previa — el API sigue con tu sesión'}
         </p>
       </div>
     </div>

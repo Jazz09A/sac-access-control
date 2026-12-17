@@ -17,6 +17,7 @@ import {
 import { useLocale } from '@/components/providers/locale-provider'
 import { getVenezuelaDate } from '@/utils/formatters'
 import { useVisitLiveRefresh } from '@/hooks/use-visit-live'
+import { usePreviewRefresh } from '@/hooks/use-preview-refresh'
 import { toast } from 'sonner'
 import { Download, RefreshCw } from 'lucide-react'
 import {
@@ -82,6 +83,9 @@ export default function ReportsPage() {
   useEffect(() => {
     void loadReport()
   }, [loadReport, reloadTick])
+
+  // Refresco al cambiar de rol o de coordinación en la barra DEV.
+  usePreviewRefresh(() => void loadReport())
 
   useVisitLiveRefresh(loadReport)
 

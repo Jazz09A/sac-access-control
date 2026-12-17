@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { SearchBar } from '@/components/search/search-bar'
 import { ResultsTable } from '@/components/search/results-table'
 import { Fiscal, SearchFilters, Visit, VisitHistory, VisitStatus } from '@/types'
 import { deleteVisit, getVisit, getVisitsHistory, updateVisit } from '@/services/visits'
+import { usePreviewRefresh } from '@/hooks/use-preview-refresh'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -65,6 +66,10 @@ export default function SearchPage() {
   const [editExitTime, setEditExitTime] = useState('')
   const [editStatus, setEditStatus] = useState<VisitStatus>(VisitStatus.WAITING)
 
+  // Última búsqueda ejecutada: si cambia la coordinación se vuelve a correr
+  // con los mismos filtros para ver los datos de la nueva.
+  const lastFiltersRef = useRef<SearchFilters | null>(null)
+
   const normalizeTimeForInput = (time?: string) => (time ? time.slice(0, 5) : '')
   const toApiTime = (time: string) => {
     if (!time) return ''
@@ -72,6 +77,7 @@ export default function SearchPage() {
   }
 
   const handleSearch = async (filters: SearchFilters) => {
+    lastFiltersRef.current = filters
     setIsLoading(true)
     try {
       const data = await getVisitsHistory(filters)
@@ -86,6 +92,13 @@ export default function SearchPage() {
       setIsLoading(false)
     }
   }
+
+  // Al cambiar de rol o de coordinación en la barra DEV se vuelve a correr la
+  // última búsqueda para ver los datos de la nueva coordinación.
+  usePreviewRefresh(() => {
+    const filters = lastFiltersRef.current
+    if (filters) void handleSearch(filters)
+  })
 
   const handleOpenEditModal = async (visit: VisitHistory) => {
     setSelectedVisit(visit)

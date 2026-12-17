@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useLocale } from '@/components/providers/locale-provider'
 import { useVisitLiveRefresh } from '@/hooks/use-visit-live'
+import { usePreviewRefresh } from '@/hooks/use-preview-refresh'
 import {
   getAreasReport,
   getLiveActive,
@@ -62,6 +63,9 @@ export function LiveOverview() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void loadLive()
   }, [loadLive])
+
+  // Refresco al cambiar de rol o de coordinación en la barra DEV.
+  usePreviewRefresh(() => void loadLive())
 
   useVisitLiveRefresh(loadLive)
 

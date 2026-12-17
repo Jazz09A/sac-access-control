@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Volume2, WifiOff } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { buildTurnsWebSocketUrl } from '@/lib/api/visits-ws'
+import { useDevRolePreview } from '@/components/providers/dev-role-preview-provider'
 import { announceTurn, unlockTurnAudio } from '@/lib/turns/sound'
 import { getTurnDisplay } from '@/services/turns'
 import type { TurnCallDisplay, TurnDisplay } from '@/types'
@@ -23,6 +24,15 @@ type LiveMessage = { type?: string; payload?: unknown }
  * un gesto inicial del usuario (política del navegador).
  */
 export function TurnDisplayScreen({ areaId }: { areaId: number }) {
+  // Vista previa DEV: mientras el rol activo sea Funcionario, la pantalla
+  // muestra la coordinación elegida en la barra en vez de la de la URL.
+  const { role, areas, previewArea } = useDevRolePreview()
+  const previewAreaId =
+    role === 'officer' && previewArea
+      ? areas.find((item) => item.name === previewArea)?.id ?? null
+      : null
+  const effectiveAreaId = previewAreaId ?? areaId
+
   const [display, setDisplay] = useState<TurnDisplay | null>(null)
   const [error, setError] = useState<'notfound' | 'unavailable' | null>(null)
   const [audioReady, setAudioReady] = useState(false)
@@ -35,14 +45,14 @@ export function TurnDisplayScreen({ areaId }: { areaId: number }) {
 
   const refresh = useCallback(async () => {
     try {
-      const data = await getTurnDisplay(areaId)
+      const data = await getTurnDisplay(effectiveAreaId)
       setDisplay(data)
       setError(null)
     } catch (err) {
       const status = (err as { status?: number })?.status
       setError(status === 404 ? 'notfound' : 'unavailable')
     }
-  }, [areaId])
+  }, [effectiveAreaId])
 
   const announce = useCallback((call: TurnCallDisplay) => {
     const key = `${call.visit_id}:${call.called_at}:${call.is_recall}`
@@ -123,7 +133,7 @@ export function TurnDisplayScreen({ areaId }: { areaId: number }) {
     const connect = () => {
       if (cancelled) return
       try {
-        socket = new WebSocket(buildTurnsWebSocketUrl(areaId))
+        socket = new WebSocket(buildTurnsWebSocketUrl(effectiveAreaId))
       } catch {
         startPolling()
         return
@@ -160,7 +170,7 @@ export function TurnDisplayScreen({ areaId }: { areaId: number }) {
       disconnectSocket()
       setConnected(false)
     }
-  }, [areaId, announce, refresh])
+  }, [effectiveAreaId, announce, refresh])
 
   const activate = async () => {
     const ok = await unlockTurnAudio()

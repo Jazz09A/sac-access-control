@@ -1,4 +1,5 @@
 import { DEFAULT_LOCAL_BACKEND_URL } from '@/utils/constants'
+import { getActiveDevScope } from '@/lib/dev-area-preview'
 
 /**
  * Base del WebSocket de visitas.
@@ -20,6 +21,11 @@ function websocketBase(): string {
 export function buildVisitsWebSocketUrl(accessToken: string): string {
   const httpUrl = new URL('/api/v1/ws/visits', websocketBase())
   httpUrl.searchParams.set('access_token', accessToken)
+  // Vista previa DEV: el navegador no puede agregar headers a un WebSocket,
+  // así que la coordinación elegida viaja como query param (solo en local
+  // la escucha el backend). Ver `src/core/dev_preview.py`.
+  const preview = getActiveDevScope()
+  if (preview) httpUrl.searchParams.set('preview_area', preview)
   httpUrl.protocol = httpUrl.protocol === 'https:' ? 'wss:' : 'ws:'
   return httpUrl.toString()
 }
