@@ -95,6 +95,7 @@ export function ScanStation() {
   const [cedula, setCedula] = useState('')
   const [evidence, setEvidence] = useState<Evidence>(null)
   const [ticketNo, setTicketNo] = useState<string | null>(null)
+  const [entryVisitId, setEntryVisitId] = useState<string | null>(null)
   const [department, setDepartment] = useState('')
   const [visits, setVisits] = useState<Visit[]>([])
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null)
@@ -122,6 +123,7 @@ export function ScanStation() {
       setCedula('')
       setEvidence(null)
       setTicketNo(null)
+      setEntryVisitId(null)
       setDepartment('')
       setVisits([])
       setSelectedVisitId(null)
@@ -438,6 +440,7 @@ export function ScanStation() {
         })
         setDepartment(values.department)
         setTicketNo(visit.ticket_no || visit.id)
+        setEntryVisitId(visit.id)
         setStep('ticket')
       } catch (err) {
         setError(errorMessage(err, t('gate.error.createVisit')))
@@ -707,6 +710,7 @@ export function ScanStation() {
               ticketNo={ticketNo}
               cedula={cedula}
               department={department}
+              visitId={entryVisitId ?? undefined}
               onNext={() => resetSession('entry')}
             />
           ) : null}

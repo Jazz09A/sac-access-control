@@ -1,17 +1,20 @@
 /**
  * Turnos API Service
  *
- * Módulo de turnos por área (pantalla pública + botón "Siguiente").
+ * Módulo de turnos por área (pantalla pública + botón "Siguiente") y
+ * enlace de turno por QR para el teléfono del portador.
  * Espeja /api/v1/turns del backend.
  */
 
 import { ApiError, apiRequest } from '@/lib/api/client'
 import type {
   AreaTurnConfig,
+  TurnAccess,
   TurnCallDisplay,
   TurnDisplay,
   TurnMeState,
   TurnNextResponse,
+  TurnPublicState,
   TurnStation,
   TurnStationCreateInput,
   TurnStationUpdateInput,
@@ -183,4 +186,27 @@ export async function recallTurn(): Promise<TurnCallDisplay> {
 
 export async function getTurnDisplay(areaId: number): Promise<TurnDisplay> {
   return apiRequest<TurnDisplay>(`/api/v1/turns/display/${areaId}`)
+}
+
+// ---------------------------------------------------------------------------
+// Público: enlace de turno por QR (la persona lo ve en su teléfono)
+// ---------------------------------------------------------------------------
+
+/**
+ * Taquilla: token secreto de la visita para el QR (get-or-create).
+ * Se pide al registrar el ingreso; el QR apunta a `/turno/{token}`.
+ */
+export async function getVisitTurnAccess(visitId: string): Promise<TurnAccess> {
+  return apiRequest<TurnAccess>(`/api/v1/turns/visits/${visitId}/access`, {
+    method: 'POST',
+  })
+}
+
+/**
+ * Estado del turno en el teléfono del portador (sin sesión).
+ * Lanza ApiError 410 con detailPayload.code `released` cuando la persona
+ * se retiró (número liberado) o `expired` al cambiar de día.
+ */
+export async function getPublicTurn(token: string): Promise<TurnPublicState> {
+  return apiRequest<TurnPublicState>(`/api/v1/turns/public/${token}`)
 }

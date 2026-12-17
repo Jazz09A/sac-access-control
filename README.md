@@ -75,6 +75,7 @@ Generar uno: `openssl rand -hex 32`.
 | `/gate/scan` | Fullscreen (hereda `app/gate/layout.tsx`) | **Escaneo**: ingreso/salida por documento de identidad o certificado fiscal. Código 2D leído **en el dispositivo** (jsQR) o número impreso leído por OCR en el servidor. No reemplaza la garita: convive con ella |
 | `/desk` | Dashboard | **Taquilla**: cola FIFO (etiqueta = nombre o cédula), `PATCH .../call`, cronómetro `called_at`, `PATCH .../intake` `{name, reason, rif?}`, close express `atendido\|incompleto\|remitido` (exige nombre y motivo). Live WS o poll. En áreas con turnos activos muestra **Siguiente** (`POST /turns/next`) y **Repetir** |
 | `/turnos/[areaId]` | Público (`app/turnos/layout.tsx`, sin auth) | **Pantalla TV de turnos**: turno llamado + puesto + funcionario, chime por llamado. WS público `/ws/turns/{area_id}` o sondeo. Ver `docs/turns-module.md` |
+| `/turno/[token]` | Público (`app/turno/layout.tsx`, sin auth) | **Turno en el teléfono del portador** (llega por QR al registrar el ingreso): número, posición en cola, aviso al ser llamado (WS + sondeo). 410 al retirarse (número liberado) o al cambiar de día |
 | `/admin/turnos` | Dashboard (admin) | Config del sistema de turnos: toggle por área, puestos con funcionario, enlace copiable de la TV |
 | `/` | Dashboard | **Gerencia**: supervisión del flujo (no opera ingreso/taquilla). Atajos a Garita, Escaneo y Taquilla; pipeline del día (espera, taquilla, en sede, incompleto, salidas). Métricas, RIF y rendimiento por fiscal |
 | `/search` | Dashboard | Búsqueda de visitas/contribuyentes |

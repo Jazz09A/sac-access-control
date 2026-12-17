@@ -70,6 +70,7 @@ export function GateKiosk() {
   const [identity, setIdentity] = useState<GateIdentity | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [ticketNo, setTicketNo] = useState<string | null>(null)
+  const [entryVisitId, setEntryVisitId] = useState<string | null>(null)
   const [department, setDepartment] = useState<string>('')
   const [visits, setVisits] = useState<Visit[]>([])
   const [selectedVisitId, setSelectedVisitId] = useState<string | null>(null)
@@ -97,6 +98,7 @@ export function GateKiosk() {
     setIdentity(null)
     setError(null)
     setTicketNo(null)
+    setEntryVisitId(null)
     setDepartment('')
     setVisits([])
     setSelectedVisitId(null)
@@ -279,6 +281,7 @@ export function GateKiosk() {
       })
       setDepartment(values.department)
       setTicketNo(visit.ticket_no || visit.id)
+      setEntryVisitId(visit.id)
       setStep('ticket')
       setOverlay({ message: t('gate.overlay.ticket'), level: 'ok' })
     } catch (err) {
@@ -457,6 +460,7 @@ export function GateKiosk() {
               ticketNo={ticketNo}
               cedula={identity.cedula}
               department={department}
+              visitId={entryVisitId ?? undefined}
               onNext={() => resetSession('entry')}
             />
           ) : null}

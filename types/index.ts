@@ -262,6 +262,27 @@ export interface TurnDisplay {
   generated_at: string
 }
 
+/** Enlace secreto (QR) del turno de una visita, emitido en la taquilla. */
+export interface TurnAccess {
+  visit_id: string
+  ticket_no: string | null
+  token: string
+}
+
+/** Estado del turno en el teléfono del portador (GET /turns/public/{token}). */
+export interface TurnPublicState {
+  area_id: number | null
+  area_name: string
+  ticket_no: string | null
+  state: 'waiting' | 'in_service' | 'finished'
+  /** Personas delante en la cola (solo en espera). */
+  position: number | null
+  waiting_count: number
+  station_name: string | null
+  called_at: string | null
+  generated_at: string
+}
+
 export interface TurnMeStation {
   id: number
   name: string

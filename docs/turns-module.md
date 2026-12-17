@@ -53,3 +53,26 @@ vence a los 30 minutos). El payload solo lleva ticket, nombre abreviado
 Autoplay bloqueado sin gesto del usuario: la pantalla muestra un botón
 "Activar sonido" que crea el `AudioContext`; a partir de ahí cada
 `turn.called` reproduce el chime.
+
+---
+
+## 5. Turno en el teléfono (QR)
+
+Al registrar un ingreso (garita `/gate` o escaneo `/gate/scan`), el
+`TicketPanel` pide `POST /turns/visits/{id}/access` (get-or-create) y
+muestra un QR con `{origin}/turno/{token}`. La persona lo escanea y ve su
+turno en `components/turns/my-turn-screen.tsx`:
+
+- **Estados:** `waiting` (posición en la cola + total), `in_service`
+  (puesto al que la llamaron) y `finished` (atención cerrada).
+- **En vivo:** se suscribe al WS público de su área
+  (`/ws/turns/{area_id}`, mismo canal que la TV) y refetchea su snapshot en
+  `turn.called`/`turn.refresh`; respaldo de sondeo cada 15 s.
+- **Aviso sonoro:** al pasar de `waiting` a `in_service` suena el chime y
+  se lee el turno (botón "Activar aviso" para desbloquear el audio).
+- **Liberación:** al registrar la salida (`PATCH /visits/{id}/exit`) el
+  backend revoca el token y la página responde `410 released` → "Turno
+  finalizado — su número fue liberado". Un enlace de otro día responde
+  `410 expired` (el orden se reinicia cada día con `ticket_no`).
+- El enlace es un token opaco de 43 caracteres: no se adivina y solo
+  expone ticket, área y estado — nunca cédula, RIF, nombre ni motivo.
